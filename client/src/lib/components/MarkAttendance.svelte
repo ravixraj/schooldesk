@@ -6,7 +6,8 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import DatePicker from "./DatePicker.svelte";
   import { parseDate } from "@internationalized/date";
-  import { schoolDate } from "#lib/validation.js";
+  import { markAttendanceDateSchema, schoolDate } from "#lib/validation.js";
+  import { handleZodError } from "#lib/handleZodError.js";
   import * as Card from "#lib/components/ui/card/index.js";
   import IconUsers from "@tabler/icons-svelte/icons/users";
   import IconUsersGroup from "@tabler/icons-svelte/icons/users-group";
@@ -51,7 +52,8 @@
   let rows = $state<
     { id: string; name: string; email: string; status: Status }[]
   >([]);
-  let date = $state("");
+  const initialDate = auth.schoolDate || schoolDate();
+  let date = $state(initialDate);
   let loading = $state(true);
   let loadError = $state("");
   let saving = $state(false);
@@ -62,7 +64,7 @@
     return totals;
   });
 
-  let first = $state("");
+  let first = $state(initialDate);
   let last = $state("");
   let dirty = $state(false);
 
@@ -107,11 +109,10 @@
       const roster = await (await client.api.team.member.$get()).json();
       if (!roster.success) throw new Error(apiError(roster));
       const { teamid, teamName, users = [] } = roster.data;
-      const marks = await (
-        await client.api.attendance.team.$get({
-          query: { teamid, date: day || undefined },
-        })
-      ).json();
+      const marksResponse = await client.api.attendance.team.$get({
+        query: { teamid, date: day || undefined },
+      });
+      const marks = await marksResponse.json();
       if (!marks.success) throw new Error(apiError(marks));
       const saved = new Map(
         marks.data.records.map((record) => [record.userid, record.status]),
@@ -142,6 +143,9 @@
     saving = true;
     feedback = "";
     try {
+      const validatedDate = handleZodError(
+        markAttendanceDateSchema.safeParse(date),
+      );
       // The attendance API accepts up to 200 records per request.
       for (let start = 0; start < rows.length; start += 200) {
         const records = rows
@@ -149,7 +153,7 @@
           .map(({ id, status }) => ({ userid: id, status }));
         const result = await (
           await client.api.attendance.$post({
-            json: { teamid: team.teamid, date, records },
+            json: { teamid: team.teamid, date: validatedDate, records },
           })
         ).json();
         if (!result.success) throw new Error(apiError(result));
@@ -184,11 +188,12 @@
           <IconUsers class="size-4 shrink-0 text-primary" aria-hidden="true" />
           <span
             class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
-            >Class</span
           >
-          <span class="ml-auto truncate text-sm font-medium"
-            >{team?.teamName ?? "—"}</span
-          >
+            Class
+          </span>
+          <span class="ml-auto truncate text-sm font-medium">
+            {team?.teamName ?? "—"}
+          </span>
         </div>
         <div
           class="flex min-w-0 items-center gap-2 rounded-lg border bg-muted/20 px-3 py-3"
@@ -199,11 +204,12 @@
           />
           <span
             class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
-            >Members</span
           >
-          <span class="ml-auto text-sm font-medium tabular-nums"
-            >{loading || loadError ? "—" : rows.length}</span
-          >
+            Members
+          </span>
+          <span class="ml-auto text-sm font-medium tabular-nums">
+            {loading || loadError ? "—" : rows.length}
+          </span>
         </div>
         <div class="flex flex-col gap-2 sm:ml-auto sm:flex-row sm:items-center">
           {#if !loading && !loadError && rows.length}
@@ -213,8 +219,10 @@
               disabled={saving}
               onclick={() => {
                 for (const row of rows) mark(row, "ABSENT");
-              }}>Mark all absent</Button
+              }}
             >
+              Mark all absent
+            </Button>
           {/if}
           <div class="flex flex-col gap-1">
             <DatePicker
@@ -229,9 +237,6 @@
               sundayRed
               onchange={(start, end) => changeDate(start, start, end)}
             />
-            <p class="text-xs text-muted-foreground">
-              Attendance cannot be marked in June.
-            </p>
           </div>
         </div>
       </div>
@@ -289,9 +294,9 @@
       {:else if loadError}
         <div class="space-y-3 p-4 sm:p-6">
           <p role="alert">{loadError}</p>
-          <Button variant="outline" class="min-h-11" onclick={() => load()}
-            >Try again</Button
-          >
+          <Button variant="outline" class="min-h-11" onclick={() => load()}>
+            Try again
+          </Button>
         </div>
       {:else if !rows.length}
         <EmptyState

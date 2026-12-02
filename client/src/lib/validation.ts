@@ -143,6 +143,15 @@ export const deleteTeamMemberSchema = z.object({
   orgid: uuidSchema("Invalid school id"),
 });
 
+export const markAttendanceDateSchema = z.iso
+  .date("Attendance date must be a valid YYYY-MM-DD date")
+  .refine((date) => date <= schoolDate(), {
+    error: "Attendance cannot be marked for a future date",
+  })
+  .refine((date) => date.slice(5, 7) !== "06", {
+    error: "Attendance is not allowed in June",
+  });
+
 export const applyLeaveSchema = z
   .object({
     startDate: z.iso.date(
