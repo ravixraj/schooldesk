@@ -36,7 +36,7 @@
   };
   type Pagination = { total: number; limit: number; offset: number };
 
-  const pageSizes = [10, 25, 50, 100];
+  const pageSizes = [10, 25, 50];
 
   let applyOpen = $state(false);
   let start = $state("");
@@ -316,8 +316,9 @@
       <div class="flex flex-col gap-1.5">
         <span
           class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
-          >Rows per page</span
         >
+          Rows per page
+        </span>
         <Select.Root
           type="single"
           value={String(limit)}
@@ -368,8 +369,10 @@
         <Button
           variant="outline"
           class="min-h-11 cursor-pointer"
-          onclick={() => void load()}>Try again</Button
+          onclick={() => void load()}
         >
+          Try again
+        </Button>
       </div>
     {:else if !leaves.length}
       <EmptyState

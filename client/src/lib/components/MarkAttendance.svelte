@@ -100,24 +100,28 @@
   }
 
   async function load(day = date) {
-    date = day;
     dirty = false;
     feedback = "";
     loading = true;
     loadError = "";
+    team = null;
+    rows = [];
+    date = day;
     try {
-      const roster = await (await client.api.team.member.$get()).json();
-      if (!roster.success) throw new Error(apiError(roster));
-      const { teamid, teamName, users = [] } = roster.data;
-      const marksResponse = await client.api.attendance.team.$get({
-        query: { teamid, date: day || undefined },
+      const response = await client.api.attendance.team.$get({
+        query: { date: day || undefined },
       });
-      const marks = await marksResponse.json();
-      if (!marks.success) throw new Error(apiError(marks));
+      const result = await response.json();
+      if (!result.success) {
+        if (response.status === 401) auth.clearUser();
+        throw new Error(apiError(result));
+      }
+
+      const { teamid, teamName, users, records } = result.data;
       const saved = new Map(
-        marks.data.records.map((record) => [record.userid, record.status]),
+        records.map((record) => [record.userid, record.status]),
       );
-      date = marks.data.date;
+      date = result.data.date;
       if (!first) first = date;
       team = { teamid, teamName };
       rows = users.map(({ id, name, email }) => ({

@@ -27,7 +27,7 @@ export default new Hono<AuthEnv>().get(
           where: { user: { orgid: teacher.orgid } },
           with: {
             user: {
-              columns: { id: true, orgid: true, name: true, email: true },
+              columns: { id: true, name: true, email: true },
             },
           },
         },

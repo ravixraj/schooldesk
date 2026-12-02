@@ -139,40 +139,58 @@ export default new Hono<AuthEnv>()
         throw new HTTPException(HTTPStatus.FORBIDDEN, {
           message: "No school assigned to your account",
         });
-      const ledTeams = await db
-        .select({ id: team.id })
-        .from(team)
-        .where(
-          and(
-            eq(team.orgid, teacher.orgid),
-            eq(team.leaderid, teacherId),
-            teamid ? eq(team.id, teamid) : undefined,
-          ),
+      const teacherTeam = await db.query.team.findFirst({
+        where: teamid
+          ? { id: teamid, orgid: teacher.orgid, leaderid: teacherId }
+          : { orgid: teacher.orgid, leaderid: teacherId },
+        columns: { id: true, name: true },
+      });
+      if (!teacherTeam) {
+        throw new HTTPException(
+          teamid ? HTTPStatus.FORBIDDEN : HTTPStatus.NOT_FOUND,
+          {
+            message: teamid
+              ? "You do not lead this team in your school"
+              : "Team not found",
+          },
         );
-
-      if (teamid && !ledTeams.length) {
-        throw new HTTPException(HTTPStatus.FORBIDDEN, {
-          message: "You do not lead this team in your school",
-        });
       }
 
-      // An unmarked day has no attendance rows, so return an empty list.
-      const records = ledTeams.length
-        ? await db
-            .select({ userid: attendance.userid, status: attendance.status })
-            .from(attendance)
-            .where(
-              and(
-                eq(attendance.orgid, teacher.orgid),
-                eq(attendance.date, date),
-                inArray(
-                  attendance.teamid,
-                  ledTeams.map(({ id }) => id),
-                ),
-              ),
-            )
-        : [];
-      return c.json(ok({ date, records }), HTTPStatus.OK);
+      const [users, records] = await Promise.all([
+        db
+          .select({ id: user.id, name: user.name, email: user.email })
+          .from(teamMember)
+          .innerJoin(user, eq(teamMember.userid, user.id))
+          .where(
+            and(
+              eq(teamMember.orgid, teacher.orgid),
+              eq(teamMember.teamid, teacherTeam.id),
+              eq(user.orgid, teacher.orgid),
+            ),
+          )
+          .orderBy(user.name, user.id),
+        // No marks for this date returns an empty array.
+        db
+          .select({ userid: attendance.userid, status: attendance.status })
+          .from(attendance)
+          .where(
+            and(
+              eq(attendance.orgid, teacher.orgid),
+              eq(attendance.teamid, teacherTeam.id),
+              eq(attendance.date, date),
+            ),
+          ),
+      ]);
+      return c.json(
+        ok({
+          date,
+          teamid: teacherTeam.id,
+          teamName: teacherTeam.name,
+          users,
+          records,
+        }),
+        HTTPStatus.OK,
+      );
     },
   )
   .get(
