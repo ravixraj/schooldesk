@@ -102,6 +102,24 @@ export default new Hono<AuthEnv>()
   .post(
     "/login",
     bodyLimitMw(4 * 1024),
+    async (c, next) => {
+      const ip = c.req.header("cf-connecting-ip") ?? "unknown";
+      const { success } = await c.env.PUBLIC_AUTH_LIMITER.limit({
+        key: `login:${ip}`,
+      });
+      if (!success) {
+        c.header("Retry-After", "60");
+        return c.json(
+          {
+            success: false,
+            message: "Too many login attempts. Try again in one minute.",
+            details: null,
+          },
+          HTTPStatus.TOO_MANY_REQUESTS,
+        );
+      }
+      await next();
+    },
     zValidator("json", loginSchema),
     async (c) => {
       const db = c.get("db");
