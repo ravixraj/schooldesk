@@ -3,11 +3,13 @@
   import { auth } from "#lib/stores/auth.svelte.js";
   import MarkAttendance from "#lib/components/MarkAttendance.svelte";
   import ShowAttendance from "#lib/components/ShowAttendance.svelte";
+  import PrincipalAttendance from "#lib/components/PrincipalAttendance.svelte";
 
   type View = "mark" | "mine";
 
   const isTeacher = $derived(auth.user?.role === "TEACHER");
   const isStudent = $derived(auth.user?.role === "STUDENT");
+  const isPrincipal = $derived(auth.user?.role === "PRINCIPAL");
   let view = $state<View>("mark");
 
   function changeView(value: string | undefined) {
@@ -46,4 +48,6 @@
   {/if}
 {:else if isStudent}
   <ShowAttendance />
+{:else if isPrincipal}
+  <PrincipalAttendance />
 {/if}
