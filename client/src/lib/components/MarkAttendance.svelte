@@ -108,7 +108,7 @@
     rows = [];
     date = day;
     try {
-      const response = await client.api.attendance.team.$get({
+      const response = await client.api.team.member.$get({
         query: { date: day || undefined },
       });
       const result = await response.json();
@@ -117,18 +117,15 @@
         throw new Error(apiError(result));
       }
 
-      const { teamid, teamName, users, records } = result.data;
-      const saved = new Map(
-        records.map((record) => [record.userid, record.status]),
-      );
+      const { teamid, teamName, users = [] } = result.data;
       date = result.data.date;
       if (!first) first = date;
       team = { teamid, teamName };
-      rows = users.map(({ id, name, email }) => ({
+      rows = users.map(({ id, name, email, status }) => ({
         id,
         name,
         email,
-        status: saved.get(id) ?? "PRESENT",
+        status: status ?? "PRESENT",
       }));
     } catch (error) {
       loadError =

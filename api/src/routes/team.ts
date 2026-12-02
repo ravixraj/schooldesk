@@ -1,5 +1,9 @@
-import { USER_ROLE, ok, HTTPStatus } from "#const";
+import { USER_ROLE, ok, HTTPStatus, schoolDate } from "#const";
 import { authMw, verifyPermission, type AuthEnv } from "#middleware/auth";
+import { zValidator } from "#middleware/zValidator";
+import { teamMemberQuerySchema } from "#validation";
+import { attendance } from "#db/schema";
+import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 
@@ -7,8 +11,10 @@ export default new Hono<AuthEnv>().get(
   "/member",
   authMw,
   verifyPermission(USER_ROLE.TEACHER),
+  zValidator("query", teamMemberQuerySchema),
   async (c) => {
     const db = c.get("db");
+    const { date = schoolDate() } = c.req.valid("query");
     const teacherId = c.get("user").userid;
     const teacher = await db.query.user.findFirst({
       where: { id: teacherId, role: USER_ROLE.TEACHER },
@@ -41,11 +47,29 @@ export default new Hono<AuthEnv>().get(
     const users = teacherTeam.teamMembers
       .map(({ user }) => user)
       .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+    const records = await db
+      .select({ userid: attendance.userid, status: attendance.status })
+      .from(attendance)
+      .where(
+        and(
+          eq(attendance.orgid, teacher.orgid),
+          eq(attendance.teamid, teacherTeam.id),
+          eq(attendance.date, date),
+        ),
+      );
+    const savedStatuses = new Map(
+      records.map(({ userid, status }) => [userid, status]),
+    );
+
     return c.json(
       ok({
         teamid: teacherTeam.id,
         teamName: teacherTeam.name,
-        ...(users.length > 0 && { users }),
+        date,
+        users: users.map((user) => ({
+          ...user,
+          status: savedStatuses.get(user.id) ?? null,
+        })),
       }),
       HTTPStatus.OK,
     );

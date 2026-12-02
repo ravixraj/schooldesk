@@ -1,15 +1,5 @@
-import {
-  ATTENDANCE_STATUSES,
-  USER_ROLE,
-  schoolDate,
-  ok,
-  HTTPStatus,
-} from "#const";
-import {
-  attendanceQuerySchema,
-  attendanceClassQuerySchema,
-  markAttendanceSchema,
-} from "#validation";
+import { ATTENDANCE_STATUSES, USER_ROLE, ok, HTTPStatus } from "#const";
+import { attendanceQuerySchema, markAttendanceSchema } from "#validation";
 import { attendance, team, teamMember, user } from "#db/schema";
 import { zValidator } from "#middleware/zValidator";
 import { authMw, verifyPermission, type AuthEnv } from "#middleware/auth";
@@ -121,76 +111,6 @@ export default new Hono<AuthEnv>()
         });
       }
       return c.json(ok({ attendance: marked }), HTTPStatus.OK);
-    },
-  )
-  .get(
-    "/team",
-    verifyPermission(USER_ROLE.TEACHER),
-    zValidator("query", attendanceClassQuerySchema),
-    async (c) => {
-      const db = c.get("db");
-      const { date = schoolDate(), teamid } = c.req.valid("query");
-      const teacherId = c.get("user").userid;
-      const teacher = await db.query.user.findFirst({
-        where: { id: teacherId, role: USER_ROLE.TEACHER },
-        columns: { orgid: true },
-      });
-      if (!teacher?.orgid)
-        throw new HTTPException(HTTPStatus.FORBIDDEN, {
-          message: "No school assigned to your account",
-        });
-      const teacherTeam = await db.query.team.findFirst({
-        where: teamid
-          ? { id: teamid, orgid: teacher.orgid, leaderid: teacherId }
-          : { orgid: teacher.orgid, leaderid: teacherId },
-        columns: { id: true, name: true },
-      });
-      if (!teacherTeam) {
-        throw new HTTPException(
-          teamid ? HTTPStatus.FORBIDDEN : HTTPStatus.NOT_FOUND,
-          {
-            message: teamid
-              ? "You do not lead this team in your school"
-              : "Team not found",
-          },
-        );
-      }
-
-      const [users, records] = await Promise.all([
-        db
-          .select({ id: user.id, name: user.name, email: user.email })
-          .from(teamMember)
-          .innerJoin(user, eq(teamMember.userid, user.id))
-          .where(
-            and(
-              eq(teamMember.orgid, teacher.orgid),
-              eq(teamMember.teamid, teacherTeam.id),
-              eq(user.orgid, teacher.orgid),
-            ),
-          )
-          .orderBy(user.name, user.id),
-        // No marks for this date returns an empty array.
-        db
-          .select({ userid: attendance.userid, status: attendance.status })
-          .from(attendance)
-          .where(
-            and(
-              eq(attendance.orgid, teacher.orgid),
-              eq(attendance.teamid, teacherTeam.id),
-              eq(attendance.date, date),
-            ),
-          ),
-      ]);
-      return c.json(
-        ok({
-          date,
-          teamid: teacherTeam.id,
-          teamName: teacherTeam.name,
-          users,
-          records,
-        }),
-        HTTPStatus.OK,
-      );
     },
   )
   .get(

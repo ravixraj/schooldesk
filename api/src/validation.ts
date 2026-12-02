@@ -172,9 +172,8 @@ export const markAttendanceSchema = z.object({
     ),
 });
 
-export const attendanceClassQuerySchema = z.object({
+export const teamMemberQuerySchema = z.object({
   date: dateSchema.optional(),
-  teamid: uuidSchema("Invalid team id").optional(),
 });
 
 export const attendanceQuerySchema = z
