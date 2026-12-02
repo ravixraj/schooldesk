@@ -95,7 +95,7 @@
               IconHome,
               pathname === "/home",
             )}
-            {#if auth.user.role === "TEACHER" || auth.user.role === "STUDENT"}
+            {#if auth.user.role === "TEACHER" || auth.user.role === "STUDENT" || auth.user.role === "PRINCIPAL"}
               {@render dockLink(
                 resolve("/(auth)/attendance"),
                 "Attendance",
