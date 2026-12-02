@@ -1,6 +1,16 @@
-import { ATTENDANCE_STATUSES, USER_ROLE, ok, HTTPStatus } from "#const";
-import { attendanceQuerySchema, markAttendanceSchema } from "#validation";
-import { attendance, teamMember, user } from "#db/schema";
+import {
+  ATTENDANCE_STATUSES,
+  USER_ROLE,
+  ok,
+  HTTPStatus,
+  schoolDate,
+} from "#const";
+import {
+  attendanceQuerySchema,
+  markAttendanceSchema,
+  teamAttendanceQuerySchema,
+} from "#validation";
+import { attendance, team, teamMember, user } from "#db/schema";
 import { zValidator } from "#middleware/zValidator";
 import { authMw, verifyPermission, type AuthEnv } from "#middleware/auth";
 import { bodyLimitMw } from "#middleware/bodyLimit";
@@ -181,6 +191,74 @@ export default new Hono<AuthEnv>()
           pagination: { limit, offset, hasMore: page.length > limit },
           records: page.slice(0, limit),
         }),
+        HTTPStatus.OK,
+      );
+    },
+  )
+  .get(
+    "/team",
+    verifyPermission(USER_ROLE.PRINCIPAL),
+    zValidator("query", teamAttendanceQuerySchema),
+    async (c) => {
+      const db = c.get("db");
+      const { teamid, date = schoolDate() } = c.req.valid("query");
+      const principal = await db.query.user.findFirst({
+        where: { id: c.get("user").userid, role: USER_ROLE.PRINCIPAL },
+        columns: { orgid: true },
+      });
+      if (!principal?.orgid) {
+        throw new HTTPException(HTTPStatus.FORBIDDEN, {
+          message: "No school assigned to your account",
+        });
+      }
+      const selectedTeam = await db.query.team.findFirst({
+        where: { id: teamid, orgid: principal.orgid },
+        columns: { id: true, name: true },
+      });
+      if (!selectedTeam) {
+        throw new HTTPException(HTTPStatus.NOT_FOUND, {
+          message: "Team not found in your school",
+        });
+      }
+
+      const [counts, absentStudents] = await Promise.all([
+        db
+          .select({
+            status: attendance.status,
+            total: sql<number>`count(*)::int`,
+          })
+          .from(attendance)
+          .where(
+            and(
+              eq(attendance.orgid, principal.orgid),
+              eq(attendance.teamid, selectedTeam.id),
+              eq(attendance.date, date),
+            ),
+          )
+          .groupBy(attendance.status),
+        db
+          .select({ id: user.id, name: user.name, email: user.email })
+          .from(attendance)
+          .innerJoin(user, eq(attendance.userid, user.id))
+          .where(
+            and(
+              eq(attendance.orgid, principal.orgid),
+              eq(attendance.teamid, selectedTeam.id),
+              eq(attendance.date, date),
+              eq(attendance.status, ATTENDANCE_STATUSES.ABSENT),
+              eq(user.orgid, principal.orgid),
+            ),
+          )
+          .orderBy(user.name, user.id),
+      ]);
+      const summary = { present: 0, absent: 0, leave: 0 };
+      for (const { status, total } of counts) {
+        if (status === ATTENDANCE_STATUSES.PRESENT) summary.present = total;
+        else if (status === ATTENDANCE_STATUSES.ABSENT) summary.absent = total;
+        else if (status === ATTENDANCE_STATUSES.LEAVE) summary.leave = total;
+      }
+      return c.json(
+        ok({ team: selectedTeam, date, summary, absentStudents }),
         HTTPStatus.OK,
       );
     },

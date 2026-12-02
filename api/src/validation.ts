@@ -136,25 +136,23 @@ export const addTeamMemberSchema = z.object({
   userid: uuidSchema("Invalid user id"),
 });
 
-export const deleteTeamMemberSchema = z.object({
-  teamid: uuidSchema("Invalid team id"),
-  userid: uuidSchema("Invalid user id"),
-  orgid: uuidSchema("Invalid school id"),
+export const deleteTeamMemberSchema = addTeamMemberSchema.pick({
+  orgid: true,
+  teamid: true,
+  userid: true,
 });
 
 // Attendance schemas
 
-export const markAttendanceDateSchema = dateSchema
-  .refine((date) => date <= schoolDate(), {
-    error: "Attendance cannot be marked for a future date",
-  })
-  .refine((date) => date.slice(5, 7) !== "06", {
-    error: "Attendance is not allowed in June",
-  });
-
 export const markAttendanceSchema = z.object({
   teamid: uuidSchema("Invalid team id"),
-  date: markAttendanceDateSchema,
+  date: dateSchema
+    .refine((date) => date <= schoolDate(), {
+      error: "Attendance cannot be marked for a future date",
+    })
+    .refine((date) => date.slice(5, 7) !== "06", {
+      error: "Attendance is not allowed in June",
+    }),
   records: z
     .array(
       z.object({
@@ -173,6 +171,11 @@ export const markAttendanceSchema = z.object({
 });
 
 export const teamMemberQuerySchema = z.object({
+  date: dateSchema.optional(),
+});
+
+export const teamAttendanceQuerySchema = z.object({
+  teamid: uuidSchema("Choose a valid team"),
   date: dateSchema.optional(),
 });
 
