@@ -139,23 +139,39 @@ export default new Hono<AuthEnv>()
         throw new HTTPException(HTTPStatus.FORBIDDEN, {
           message: "No school assigned to your account",
         });
-      // Historical team comes from attendance.teamid, not current membership.
-      const records = await db
-        .select({ userid: attendance.userid, status: attendance.status })
-        .from(attendance)
-        .innerJoin(
-          team,
-          and(eq(team.id, attendance.teamid), eq(team.orgid, attendance.orgid)),
-        )
+      const ledTeams = await db
+        .select({ id: team.id })
+        .from(team)
         .where(
           and(
-            eq(attendance.orgid, teacher.orgid),
-            eq(attendance.date, date),
-            eq(team.leaderid, teacherId),
             eq(team.orgid, teacher.orgid),
-            teamid ? eq(attendance.teamid, teamid) : undefined,
+            eq(team.leaderid, teacherId),
+            teamid ? eq(team.id, teamid) : undefined,
           ),
         );
+
+      if (teamid && !ledTeams.length) {
+        throw new HTTPException(HTTPStatus.FORBIDDEN, {
+          message: "You do not lead this team in your school",
+        });
+      }
+
+      // An unmarked day has no attendance rows, so return an empty list.
+      const records = ledTeams.length
+        ? await db
+            .select({ userid: attendance.userid, status: attendance.status })
+            .from(attendance)
+            .where(
+              and(
+                eq(attendance.orgid, teacher.orgid),
+                eq(attendance.date, date),
+                inArray(
+                  attendance.teamid,
+                  ledTeams.map(({ id }) => id),
+                ),
+              ),
+            )
+        : [];
       return c.json(ok({ date, records }), HTTPStatus.OK);
     },
   )
