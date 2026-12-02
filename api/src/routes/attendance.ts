@@ -1,6 +1,6 @@
 import { ATTENDANCE_STATUSES, USER_ROLE, ok, HTTPStatus } from "#const";
 import { attendanceQuerySchema, markAttendanceSchema } from "#validation";
-import { attendance, team, teamMember, user } from "#db/schema";
+import { attendance, teamMember, user } from "#db/schema";
 import { zValidator } from "#middleware/zValidator";
 import { authMw, verifyPermission, type AuthEnv } from "#middleware/auth";
 import { bodyLimitMw } from "#middleware/bodyLimit";

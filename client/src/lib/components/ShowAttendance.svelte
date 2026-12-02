@@ -104,6 +104,12 @@
   async function loadMonth() {
     loading = true;
     errorMessage = "";
+    if (month.slice(5, 7) === "06") {
+      monthData = null;
+      loading = false;
+      return;
+    }
+
     const lastDay = endOfMonth(monthStart).day;
     try {
       monthData = await fetchRange(
