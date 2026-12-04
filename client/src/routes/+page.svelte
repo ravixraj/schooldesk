@@ -43,7 +43,7 @@
       auth.setUser(session.user, session.schoolDate);
       email = "";
       password = "";
-      await goto(resolve("/(auth)/profile"), { replace: true });
+      await goto(resolve("/(auth)/home"), { replace: true });
     } catch (error) {
       toast.error("Sign in failed", {
         description:

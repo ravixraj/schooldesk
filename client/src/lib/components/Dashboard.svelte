@@ -20,14 +20,6 @@
     type AttendanceStatus,
   } from "#lib/status.js";
 
-  // Same tile colours the attendance pages already use.
-  const tones = {
-    neutral: "border-border bg-muted/20 text-foreground",
-    primary: "border-primary/20 bg-primary/5 text-primary",
-    success: statusStyles.PRESENT,
-    destructive: statusStyles.ABSENT,
-  };
-
   type Detail = {
     label: string;
     value: string;
@@ -43,6 +35,7 @@
     total: number;
     present: number;
     absent: number;
+    leave: number;
     submission: "submitted" | "partial" | "pending";
   };
 
@@ -130,11 +123,13 @@
           (user) => user.status === "PRESENT",
         ).length;
         const absent = users.filter((user) => user.status === "ABSENT").length;
+        const leave = users.filter((user) => user.status === "LEAVE").length;
         const marked = users.filter((user) => user.status !== null).length;
         teacherData = {
           total: users.length,
           present,
           absent,
+          leave,
           submission:
             users.length > 0 && marked === users.length
               ? "submitted"
@@ -312,12 +307,12 @@
           {@render statTile(
             `${percent}%`,
             "Attendance percentage",
-            tones.primary,
+            "border-primary/20 bg-primary/5 text-primary",
           )}
           {@render statTile(
             studentData?.present ?? 0,
             "Days present",
-            tones.success,
+            statusStyles.PRESENT,
           )}
         </div>
       </Card.Content>
@@ -332,17 +327,26 @@
         <Card.Description>Attendance marked for today</Card.Description>
       </Card.Header>
       <Card.Content class="gap-4 px-4 sm:px-6">
-        <div class="grid grid-cols-3 gap-2 sm:gap-3">
-          {@render statTile(teacherData?.total ?? 0, "Total", tones.neutral)}
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+          {@render statTile(
+            teacherData?.total ?? 0,
+            "Total",
+            "border-border bg-muted/20 text-foreground",
+          )}
           {@render statTile(
             teacherData?.present ?? 0,
             "Present",
-            tones.success,
+            statusStyles.PRESENT,
           )}
           {@render statTile(
             teacherData?.absent ?? 0,
             "Absent",
-            tones.destructive,
+            statusStyles.ABSENT,
+          )}
+          {@render statTile(
+            teacherData?.leave ?? 0,
+            "Leave",
+            statusStyles.LEAVE,
           )}
         </div>
         <div
@@ -364,16 +368,18 @@
       <Card.Header class="gap-1 px-4 sm:px-6">
         <Card.Title class="flex items-center gap-2">
           <IconSchool class="size-4 text-primary/70" aria-hidden="true" />
-          School snapshot
+          School overview
         </Card.Title>
-        <Card.Description>Your school at a glance</Card.Description>
+        <Card.Description>
+          You school class, students, and more
+        </Card.Description>
       </Card.Header>
       <Card.Content class="gap-4 px-4 sm:px-6">
         <div class="grid grid-cols-2 gap-2 sm:gap-3">
           {@render statTile(
             principalData?.classes ?? 0,
             "Classes",
-            tones.primary,
+            "border-primary/20 bg-primary/5 text-primary",
           )}
         </div>
       </Card.Content>
@@ -395,12 +401,12 @@
           {@render statTile(
             adminData?.schools ?? 0,
             "Total schools",
-            tones.primary,
+            "border-primary/20 bg-primary/5 text-primary",
           )}
           {@render statTile(
             adminData?.users ?? 0,
             "Total users",
-            tones.neutral,
+            "border-border bg-muted/20 text-foreground",
           )}
         </div>
       </Card.Content>
