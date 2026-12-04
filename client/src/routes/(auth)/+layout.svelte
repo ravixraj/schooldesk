@@ -1,8 +1,7 @@
 <script lang="ts">
   import type { LayoutProps } from "./$types";
-  import { onMount } from "svelte";
-  import { browser } from "$app/env";
-  import { goto } from "$app/navigation";
+  import { onDestroy, onMount } from "svelte";
+  import { afterNavigate, goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import { Button } from "#lib/components/ui/button/index.js";
@@ -23,113 +22,49 @@
 
   const pathname = $derived(page.url.pathname);
 
-  // One async function drives the initial check and re-runs when the path
-  // changes. Svelte tracks the reads inside it as dependencies.
-  async function session() {
-    if (browser && auth.loading) await auth.checkAuth();
+  let sessionPromise = $state<Promise<void> | null>(null);
 
-    if (!auth.user) void goto(resolve("/"), { replace: true });
-    void goto(resolve("/(auth)/home"), { replace: true });
+  function redirectTarget(path: string): string | null {
+    const user = auth.user;
+    if (!user) return resolve("/");
+    if (path === "/admin" && user.role !== "ADMIN") {
+      return resolve("/(auth)/profile");
+    }
+    return null;
   }
+
+  function followRedirect(path: string) {
+    const target = redirectTarget(path);
+    if (target) void goto(target, { replace: true });
+  }
+
+  function startAuthCheck() {
+    sessionPromise = auth.checkAuth().then(() => followRedirect(pathname));
+  }
+
+  afterNavigate(() => {
+    if (sessionPromise) followRedirect(page.url.pathname);
+  });
 
   onMount(() => {
     onSignedOut(() => void goto(resolve("/"), { replace: true }));
-    return () => onSignedOut(null);
+
+    if (auth.loading) startAuthCheck();
+    else sessionPromise = Promise.resolve();
   });
+
+  onDestroy(() => onSignedOut(null));
 </script>
 
-<svelte:boundary>
-  {await session()}
-
-  {#if auth.user}
-    {@render children()}
-    <div
-      class="h-[calc(5rem+env(safe-area-inset-bottom))]"
-      aria-hidden="true"
-    ></div>
-    <div
-      class="pointer-events-none fixed inset-x-3 bottom-[calc(.75rem+env(safe-area-inset-bottom))] z-30 flex justify-center"
-    >
-      <div class="pointer-events-auto max-w-full">
-        <Tooltip.Provider delayDuration={200}>
-          <Dock aria-label="App navigation" iconSize={44}>
-            {@render dockLink(
-              resolve("/(auth)/home"),
-              "Home",
-              IconHome,
-              pathname === "/home",
-            )}
-            {#if auth.user.role === "TEACHER" || auth.user.role === "STUDENT" || auth.user.role === "PRINCIPAL"}
-              {@render dockLink(
-                resolve("/(auth)/attendance"),
-                "Attendance",
-                IconCalendarCheck,
-                pathname === "/attendance",
-              )}
-            {/if}
-            {#if auth.user.role === "STUDENT" || auth.user.role === "TEACHER"}
-              {@render dockLink(
-                resolve("/(auth)/leave"),
-                "Leave",
-                IconCalendarMinus,
-                pathname === "/leave",
-              )}
-            {/if}
-            {#if auth.user.role === "PRINCIPAL"}
-              {@render dockLink(
-                resolve("/(auth)/leave"),
-                "Leave requests",
-                IconClipboardList,
-                pathname === "/leave",
-              )}
-            {/if}
-            {#if auth.user.role === "ADMIN"}
-              {@render dockLink(
-                resolve("/(auth)/admin"),
-                "Admin workspace",
-                IconSchool,
-                pathname === "/admin",
-              )}
-            {/if}
-            {@render dockLink(
-              resolve("/(auth)/profile"),
-              "Profile",
-              IconUser,
-              pathname === "/profile" && !page.url.hash,
-            )}
-          </Dock>
-        </Tooltip.Provider>
-      </div>
-    </div>
-  {:else}
-    <div
-      class="flex min-h-svh items-center justify-center"
-      role="status"
-      aria-label="Loading"
-    >
-      <Spinner class="size-6" />
-    </div>
-  {/if}
-
-  {#snippet pending()}
-    <div
-      class="flex min-h-svh items-center justify-center"
-      role="status"
-      aria-label="Loading"
-    >
-      <Spinner class="size-6" />
-    </div>
-  {/snippet}
-
-  {#snippet failed(_error, reset)}
-    <div class="flex min-h-svh items-center justify-center p-4" role="alert">
-      <div class="space-y-3 text-center">
-        <p class="text-sm">Could not check your session.</p>
-        <Button variant="outline" onclick={reset}>Try again</Button>
-      </div>
-    </div>
-  {/snippet}
-</svelte:boundary>
+{#snippet loading()}
+  <div
+    class="flex min-h-svh items-center justify-center"
+    role="status"
+    aria-label="Loading"
+  >
+    <Spinner class="size-6" />
+  </div>
+{/snippet}
 
 {#snippet dockLink(
   href: string,
@@ -166,3 +101,52 @@
     </Tooltip.Root>
   </DockIcon>
 {/snippet}
+
+{#if sessionPromise}
+  {#await sessionPromise}
+    {@render loading()}
+  {:then}
+    {#if auth.user}
+      {@render children()}
+      <div
+        class="h-[calc(5rem+env(safe-area-inset-bottom))]"
+        aria-hidden="true"
+      ></div>
+      <div
+        class="pointer-events-none fixed inset-x-3 bottom-[calc(.75rem+env(safe-area-inset-bottom))] z-30 flex justify-center"
+      >
+        <div class="pointer-events-auto max-w-full">
+          <Tooltip.Provider delayDuration={200}>
+            <Dock aria-label="App navigation" iconSize={44}>
+              {@render dockLink(resolve("/(auth)/home"), "Home", IconHome, pathname === "/home")}
+              {#if auth.user.role === "TEACHER" || auth.user.role === "STUDENT" || auth.user.role === "PRINCIPAL"}
+                {@render dockLink(resolve("/(auth)/attendance"), "Attendance", IconCalendarCheck, pathname === "/attendance")}
+              {/if}
+              {#if auth.user.role === "STUDENT" || auth.user.role === "TEACHER"}
+                {@render dockLink(resolve("/(auth)/leave"), "Leave", IconCalendarMinus, pathname === "/leave")}
+              {/if}
+              {#if auth.user.role === "PRINCIPAL"}
+                {@render dockLink(resolve("/(auth)/leave"), "Leave requests", IconClipboardList, pathname === "/leave")}
+              {/if}
+              {#if auth.user.role === "ADMIN"}
+                {@render dockLink(resolve("/(auth)/admin"), "Admin workspace", IconSchool, pathname === "/admin")}
+              {/if}
+              {@render dockLink(resolve("/(auth)/profile"), "Profile", IconUser, pathname === "/profile" && !page.url.hash)}
+            </Dock>
+          </Tooltip.Provider>
+        </div>
+      </div>
+    {:else}
+      {@render loading()}
+    {/if}
+  {:catch}
+    <div class="flex min-h-svh items-center justify-center p-4" role="alert">
+      <div class="space-y-3 text-center">
+        <p class="text-sm">Could not check your session.</p>
+        <Button variant="outline" onclick={startAuthCheck}>Try again</Button>
+      </div>
+    </div>
+  {/await}
+{:else}
+  {@render loading()}
+{/if}
