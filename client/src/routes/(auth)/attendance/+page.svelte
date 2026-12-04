@@ -1,9 +1,7 @@
 <script lang="ts">
   import * as ToggleGroup from "#lib/components/ui/toggle-group/index.js";
+  import { Spinner } from "#lib/components/ui/spinner/index.js";
   import { auth } from "#lib/stores/auth.svelte.js";
-  import MarkAttendance from "#lib/components/MarkAttendance.svelte";
-  import ShowAttendance from "#lib/components/ShowAttendance.svelte";
-  import PrincipalAttendance from "#lib/components/PrincipalAttendance.svelte";
 
   type View = "mark" | "mine";
 
@@ -15,6 +13,19 @@
   function changeView(value: string | undefined) {
     if (value === "mark" || value === "mine") view = value;
   }
+
+  // Only the component needed by the current role/view is downloaded.
+  const activeView = $derived(
+    isTeacher
+      ? view === "mark"
+        ? import("#lib/components/MarkAttendance.svelte")
+        : import("#lib/components/ShowAttendance.svelte")
+      : isStudent
+        ? import("#lib/components/ShowAttendance.svelte")
+        : isPrincipal
+          ? import("#lib/components/PrincipalAttendance.svelte")
+          : null,
+  );
 </script>
 
 <svelte:head>
@@ -41,13 +52,22 @@
       </ToggleGroup.Item>
     </ToggleGroup.Root>
   </div>
-  {#if view === "mark"}
-    <MarkAttendance />
-  {:else}
-    <ShowAttendance />
-  {/if}
-{:else if isStudent}
-  <ShowAttendance />
-{:else if isPrincipal}
-  <PrincipalAttendance />
+{/if}
+
+{#if activeView}
+  {#await activeView}
+    <div
+      class="mx-auto flex min-h-dvh w-full max-w-6xl items-center justify-center px-4 text-muted-foreground"
+      role="status"
+      aria-label="Loading attendance"
+    >
+      <Spinner class="size-6" />
+    </div>
+  {:then { default: Component }}
+    <Component />
+  {:catch}
+    <p role="alert" class="mx-auto max-w-6xl px-4 py-6 text-sm">
+      Could not load attendance. Refresh the page to try again.
+    </p>
+  {/await}
 {/if}

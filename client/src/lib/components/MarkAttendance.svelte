@@ -17,7 +17,7 @@
   import * as Avatar from "#lib/components/ui/avatar/index.js";
   import * as Dialog from "#lib/components/ui/dialog/index.js";
   import { Spinner } from "#lib/components/ui/spinner/index.js";
-  import EmptyState from "#lib/components/EmptyState.svelte";
+  import * as Empty from "#lib/components/ui/empty/index.js";
   import { statusStyles, statusTextStyles } from "#lib/status.js";
 
   const labels = {
@@ -300,14 +300,17 @@
           </Button>
         </div>
       {:else if !rows.length}
-        <EmptyState
-          title="No members yet"
-          description="Add members to this team to start marking attendance."
-        >
-          {#snippet icon()}
-            <IconUsers class="size-5" aria-hidden="true" />
-          {/snippet}
-        </EmptyState>
+        <Empty.Root>
+          <Empty.Header>
+            <Empty.Media variant="icon">
+              <IconUsers aria-hidden="true" />
+            </Empty.Media>
+            <Empty.Title>No members yet</Empty.Title>
+            <Empty.Description>
+              Add members to this team to start marking attendance.
+            </Empty.Description>
+          </Empty.Header>
+        </Empty.Root>
       {:else}
         <section
           aria-label="Attendance summary"

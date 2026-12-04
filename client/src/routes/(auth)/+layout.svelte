@@ -1,12 +1,13 @@
 <script lang="ts">
   import type { LayoutProps } from "./$types";
   import { onMount } from "svelte";
+  import { browser } from "$app/env";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Spinner } from "#lib/components/ui/spinner/index.js";
-  import { auth } from "#lib/stores/auth.svelte.js";
+  import { auth, onSignedOut } from "#lib/stores/auth.svelte.js";
   import { Dock, DockIcon } from "#lib/components/ui/dock/index.js";
   import { Tooltip } from "bits-ui";
   import {
@@ -22,63 +23,26 @@
 
   const pathname = $derived(page.url.pathname);
 
-  const redirectTo = $derived.by((): "/" | "/(auth)/profile" | null => {
-    if (auth.loading) return null;
-    if (!auth.isAuthenticated) return "/";
-    if (pathname === "/admin" && !auth.isAdmin) return "/(auth)/profile";
-    return null;
-  });
+  // One async function drives the initial check and re-runs when the path
+  // changes. Svelte tracks the reads inside it as dependencies.
+  async function session() {
+    if (browser && auth.loading) await auth.checkAuth();
 
-  const redirectHref = $derived(redirectTo ? resolve(redirectTo) : null);
-
-  $effect(() => {
-    if (redirectHref) void goto(redirectHref, { replace: true });
-  });
+    if (!auth.user) void goto(resolve("/"), { replace: true });
+    void goto(resolve("/(auth)/home"), { replace: true });
+  }
 
   onMount(() => {
-    if (auth.loading) void auth.checkAuth();
+    onSignedOut(() => void goto(resolve("/"), { replace: true }));
+    return () => onSignedOut(null);
   });
 </script>
 
-{#snippet dockLink(
-  href: string,
-  label: string,
-  Icon: typeof IconUser,
-  current: boolean,
-)}
-  <DockIcon>
-    <Tooltip.Root>
-      <Tooltip.Trigger>
-        {#snippet child({ props })}
-          <Button
-            {...props}
-            {href}
-            variant="ghost"
-            size="icon"
-            aria-label={label}
-            aria-current={current ? "page" : undefined}
-            class="size-full rounded-full text-muted-foreground aria-[current=page]:bg-secondary aria-[current=page]:text-primary"
-          >
-            <Icon aria-hidden="true" class="size-5" stroke={1.75} />
-          </Button>
-        {/snippet}
-      </Tooltip.Trigger>
-      <Tooltip.Portal>
-        <Tooltip.Content
-          side="top"
-          sideOffset={10}
-          class="z-50 rounded-md border bg-popover px-2.5 py-1.5 text-xs font-medium text-popover-foreground shadow-md"
-        >
-          {label}
-        </Tooltip.Content>
-      </Tooltip.Portal>
-    </Tooltip.Root>
-  </DockIcon>
-{/snippet}
+<svelte:boundary>
+  {await session()}
 
-{#if !auth.loading && auth.isAuthenticated && !redirectTo}
-  {@render children()}
   {#if auth.user}
+    {@render children()}
     <div
       class="h-[calc(5rem+env(safe-area-inset-bottom))]"
       aria-hidden="true"
@@ -119,7 +83,7 @@
                 pathname === "/leave",
               )}
             {/if}
-            {#if auth.isAdmin}
+            {#if auth.user.role === "ADMIN"}
               {@render dockLink(
                 resolve("/(auth)/admin"),
                 "Admin workspace",
@@ -137,13 +101,68 @@
         </Tooltip.Provider>
       </div>
     </div>
+  {:else}
+    <div
+      class="flex min-h-svh items-center justify-center"
+      role="status"
+      aria-label="Loading"
+    >
+      <Spinner class="size-6" />
+    </div>
   {/if}
-{:else}
-  <div
-    class="flex min-h-svh items-center justify-center"
-    role="status"
-    aria-label="Loading"
-  >
-    <Spinner class="size-6" />
-  </div>
-{/if}
+
+  {#snippet pending()}
+    <div
+      class="flex min-h-svh items-center justify-center"
+      role="status"
+      aria-label="Loading"
+    >
+      <Spinner class="size-6" />
+    </div>
+  {/snippet}
+
+  {#snippet failed(_error, reset)}
+    <div class="flex min-h-svh items-center justify-center p-4" role="alert">
+      <div class="space-y-3 text-center">
+        <p class="text-sm">Could not check your session.</p>
+        <Button variant="outline" onclick={reset}>Try again</Button>
+      </div>
+    </div>
+  {/snippet}
+</svelte:boundary>
+
+{#snippet dockLink(
+  href: string,
+  label: string,
+  Icon: typeof IconUser,
+  current: boolean,
+)}
+  <DockIcon>
+    <Tooltip.Root>
+      <Tooltip.Trigger>
+        {#snippet child({ props })}
+          <Button
+            {...props}
+            {href}
+            variant="ghost"
+            size="icon"
+            aria-label={label}
+            aria-current={current ? "page" : undefined}
+            class="size-full rounded-full text-muted-foreground aria-[current=page]:bg-secondary aria-[current=page]:text-primary"
+          >
+            <Icon aria-hidden="true" class="size-5" stroke={1.75} />
+          </Button>
+        {/snippet}
+      </Tooltip.Trigger>
+      <Tooltip.Portal>
+        <Tooltip.Content
+          side="top"
+          sideOffset={10}
+          class="z-50 rounded-md border bg-popover px-2.5 py-1.5 text-xs font-medium text-popover-foreground shadow-md"
+        >
+          {label}
+        </Tooltip.Content>
+      </Tooltip.Portal>
+    </Tooltip.Root>
+  </DockIcon>
+{/snippet}

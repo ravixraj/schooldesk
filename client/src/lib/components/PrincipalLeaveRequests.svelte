@@ -11,7 +11,7 @@
   import { Badge } from "#lib/components/ui/badge/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
   import StatusBadge from "#lib/components/StatusBadge.svelte";
-  import EmptyState from "#lib/components/EmptyState.svelte";
+  import * as Empty from "#lib/components/ui/empty/index.js";
   import { Spinner } from "#lib/components/ui/spinner/index.js";
   import IconClipboardList from "@tabler/icons-svelte/icons/clipboard-list";
   import IconChevronLeft from "@tabler/icons-svelte/icons/chevron-left";
@@ -261,14 +261,17 @@
         </Button>
       </div>
     {:else if !leaves.length}
-      <EmptyState
-        title="No leave requests"
-        description={`No ${selectedStatus.toLowerCase()} leave requests.`}
-      >
-        {#snippet icon()}
-          <IconClipboardList class="size-5" aria-hidden="true" />
-        {/snippet}
-      </EmptyState>
+      <Empty.Root>
+        <Empty.Header>
+          <Empty.Media variant="icon">
+            <IconClipboardList aria-hidden="true" />
+          </Empty.Media>
+          <Empty.Title>No leave requests</Empty.Title>
+          <Empty.Description>
+            No {selectedStatus.toLowerCase()} leave requests.
+          </Empty.Description>
+        </Empty.Header>
+      </Empty.Root>
     {:else}
       <ul aria-label="Leave requests" class="divide-y">
         {#each leaves as leave (leave.id)}

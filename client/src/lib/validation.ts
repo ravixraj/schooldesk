@@ -1,4 +1,3 @@
-import { today } from "@internationalized/date";
 import { z } from "zod";
 
 const uuidSchema = (message: string) => z.uuid({ error: message });
@@ -27,15 +26,25 @@ const emailSchema = z
   .toLowerCase()
   .pipe(z.email("Enter a valid email address"));
 
-// All schools use India time. The server date is authoritative; the local
-// clock is only a fallback before sign-in or while offline.
 let serverDate: string | null = null;
 
 export function setAuthoritativeDate(date: string) {
   serverDate = date || null;
 }
 
-export const schoolDate = () => serverDate ?? today("Asia/Kolkata").toString();
+export const schoolDate = () => {
+  if (serverDate) return serverDate;
+
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const get = (type: string) =>
+    parts.find((part) => part.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+};
 
 export const loginSchema = z.object({
   email: emailSchema,

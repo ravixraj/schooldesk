@@ -3,6 +3,14 @@ import { setAuthoritativeDate } from "#lib/validation.js";
 
 export type User = Session["user"];
 
+// The auth layout registers this so a 401 or an explicit sign-out redirects
+// immediately, without a separate reactive effect watching the store.
+let signedOutHandler: (() => void) | null = null;
+
+export function onSignedOut(handler: (() => void) | null) {
+  signedOutHandler = handler;
+}
+
 export async function fetchUser(): Promise<Session | null> {
   const response = await client.api.auth.me.$get(undefined, {
     init: { signal: AbortSignal.timeout(20_000), cache: "no-store" },
@@ -53,6 +61,7 @@ export const auth: AuthStore = $state({
     auth.schoolDate = "";
     setAuthoritativeDate("");
     auth.loading = false;
+    signedOutHandler?.();
   },
 
   async checkAuth(): Promise<void> {

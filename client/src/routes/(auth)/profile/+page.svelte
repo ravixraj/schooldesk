@@ -65,7 +65,6 @@
       });
     }
 
-    // Principals have no class/team, so only show it when one exists.
     if (classNames) {
       rows.push({
         label: user.role === "TEACHER" ? "Class Teacher" : "Class",
@@ -127,7 +126,6 @@
       }
       auth.clearUser();
       toast.success("Signed out successfully");
-      // The session guard returns to the login page once the session clears.
     } catch (cause) {
       toast.error(
         cause instanceof Error

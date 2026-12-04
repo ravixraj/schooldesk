@@ -19,7 +19,7 @@
   import { Spinner } from "#lib/components/ui/spinner/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
   import StatusBadge from "#lib/components/StatusBadge.svelte";
-  import EmptyState from "#lib/components/EmptyState.svelte";
+  import * as Empty from "#lib/components/ui/empty/index.js";
   import IconCalendarMinus from "@tabler/icons-svelte/icons/calendar-minus";
   import IconChevronLeft from "@tabler/icons-svelte/icons/chevron-left";
   import IconChevronRight from "@tabler/icons-svelte/icons/chevron-right";
@@ -375,14 +375,17 @@
         </Button>
       </div>
     {:else if !leaves.length}
-      <EmptyState
-        title="No leave requests"
-        description={`You have no ${selectedStatus.toLowerCase()} leave requests.`}
-      >
-        {#snippet icon()}
-          <IconCalendarMinus class="size-5" aria-hidden="true" />
-        {/snippet}
-      </EmptyState>
+      <Empty.Root>
+        <Empty.Header>
+          <Empty.Media variant="icon">
+            <IconCalendarMinus aria-hidden="true" />
+          </Empty.Media>
+          <Empty.Title>No leave requests</Empty.Title>
+          <Empty.Description>
+            You have no {selectedStatus.toLowerCase()} leave requests.
+          </Empty.Description>
+        </Empty.Header>
+      </Empty.Root>
     {:else}
       <ul aria-label="Your leave requests" class="divide-y">
         {#each leaves as leave (leave.id)}
