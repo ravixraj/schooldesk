@@ -1,13 +1,10 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { now } from "@internationalized/date";
-  import IconUser from "@tabler/icons-svelte/icons/user";
   import IconUsersGroup from "@tabler/icons-svelte/icons/users-group";
   import IconUsers from "@tabler/icons-svelte/icons/users";
   import IconSchool from "@tabler/icons-svelte/icons/school";
-  import IconPresentation from "@tabler/icons-svelte/icons/presentation";
   import IconBuildingCommunity from "@tabler/icons-svelte/icons/building-community";
-  import IconCalendarEvent from "@tabler/icons-svelte/icons/calendar-event";
   import IconCalendarCheck from "@tabler/icons-svelte/icons/calendar-check";
   import { client } from "#lib/api.js";
   import { auth } from "#lib/stores/auth.svelte.js";
@@ -43,7 +40,6 @@
     todayStatus: AttendanceStatus | null;
   };
   type TeacherData = {
-    className: string;
     total: number;
     present: number;
     absent: number;
@@ -98,31 +94,6 @@
   const greeting =
     hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
-  const formattedDate = $derived.by(() => {
-    const parsed = new Date(`${today}T00:00:00Z`);
-    if (Number.isNaN(parsed.getTime())) return today;
-    return new Intl.DateTimeFormat("en-GB", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      timeZone: "UTC",
-    }).format(parsed);
-  });
-
-  const RoleIcon = $derived.by(() => {
-    switch (role) {
-      case "STUDENT":
-        return IconUser;
-      case "TEACHER":
-        return IconPresentation;
-      case "PRINCIPAL":
-        return IconSchool;
-      case "ADMIN":
-        return IconBuildingCommunity;
-    }
-  });
-
   async function load() {
     loading = true;
     errorMessage = "";
@@ -161,7 +132,6 @@
         const absent = users.filter((user) => user.status === "ABSENT").length;
         const marked = users.filter((user) => user.status !== null).length;
         teacherData = {
-          className: result.data.teamName,
           total: users.length,
           present,
           absent,
@@ -235,25 +205,23 @@
 >
   <Card.Root>
     <Card.Header class="gap-1 px-4 sm:px-6">
-      <Card.Title class="flex flex-wrap items-center justify-between gap-2">
-        <span class="flex items-center gap-2">
-          <RoleIcon class="size-5 text-primary/70" aria-hidden="true" />
-          {greeting}, {firstName}
-          <span aria-hidden="true">👋</span>
-        </span>
-        <Badge variant="outline" class="px-3 py-1 tracking-wide uppercase">
-          {role}
-        </Badge>
+      <Card.Title>
+        {greeting}, {firstName}
+        <span aria-hidden="true">👋</span>
       </Card.Title>
-      <Card.Description class="flex items-center gap-2">
-        <IconCalendarEvent class="size-4" aria-hidden="true" />
-        {formattedDate}
+      <Card.Description>
+        {new Date(`${today}T00:00:00Z`).toLocaleDateString("en-GB", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          timeZone: "UTC",
+        })}
       </Card.Description>
     </Card.Header>
 
     {#if details.length}
       <Card.Content class="px-4 sm:px-6">
-        <dl class="grid gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3">
+        <dl class="grid gap-4 sm:grid-cols-2">
           {#each details as detail (detail.label)}
             {@const DetailIcon = detail.icon}
             <div
@@ -355,68 +323,42 @@
       </Card.Content>
     </Card.Root>
   {:else if role === "TEACHER"}
-    <div class="grid gap-6 lg:grid-cols-2">
-      <Card.Root>
-        <Card.Header class="gap-1 px-4 sm:px-6">
-          <Card.Title class="flex items-center gap-2">
-            <IconPresentation
-              class="size-4 text-primary/70"
-              aria-hidden="true"
-            />
-            My assigned class
-          </Card.Title>
-          <Card.Description>The class you lead</Card.Description>
-        </Card.Header>
-        <Card.Content class="gap-4 px-4 sm:px-6">
-          <div class="flex flex-col gap-1">
-            <span class="text-lg leading-tight font-semibold">
-              {teacherData?.className ?? "—"}
-            </span>
-            <span class="text-sm text-muted-foreground">
-              Class teacher · {teacherData?.total ?? 0}
-              {(teacherData?.total ?? 0) === 1 ? "student" : "students"}
-            </span>
-          </div>
-        </Card.Content>
-      </Card.Root>
-
-      <Card.Root>
-        <Card.Header class="gap-1 px-4 sm:px-6">
-          <Card.Title class="flex items-center gap-2">
-            <IconUsersGroup class="size-4 text-primary/70" aria-hidden="true" />
-            Today's class attendance
-          </Card.Title>
-          <Card.Description>Attendance marked for today</Card.Description>
-        </Card.Header>
-        <Card.Content class="gap-4 px-4 sm:px-6">
-          <div class="grid grid-cols-3 gap-2 sm:gap-3">
-            {@render statTile(teacherData?.total ?? 0, "Total", tones.neutral)}
-            {@render statTile(
-              teacherData?.present ?? 0,
-              "Present",
-              tones.success,
-            )}
-            {@render statTile(
-              teacherData?.absent ?? 0,
-              "Absent",
-              tones.destructive,
-            )}
-          </div>
-          <div
-            class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border bg-muted/20 px-4 py-3"
-          >
-            <span class="text-sm text-muted-foreground">Attendance status</span>
-            {#if teacherData?.submission === "submitted"}
-              {@render stateBadge("Submitted", "APPROVED")}
-            {:else if teacherData?.submission === "partial"}
-              {@render stateBadge("In progress", "PENDING")}
-            {:else}
-              {@render stateBadge("Not submitted", null)}
-            {/if}
-          </div>
-        </Card.Content>
-      </Card.Root>
-    </div>
+    <Card.Root>
+      <Card.Header class="gap-1 px-4 sm:px-6">
+        <Card.Title class="flex items-center gap-2">
+          <IconUsersGroup class="size-4 text-primary/70" aria-hidden="true" />
+          Today's class attendance
+        </Card.Title>
+        <Card.Description>Attendance marked for today</Card.Description>
+      </Card.Header>
+      <Card.Content class="gap-4 px-4 sm:px-6">
+        <div class="grid grid-cols-3 gap-2 sm:gap-3">
+          {@render statTile(teacherData?.total ?? 0, "Total", tones.neutral)}
+          {@render statTile(
+            teacherData?.present ?? 0,
+            "Present",
+            tones.success,
+          )}
+          {@render statTile(
+            teacherData?.absent ?? 0,
+            "Absent",
+            tones.destructive,
+          )}
+        </div>
+        <div
+          class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border bg-muted/20 px-4 py-3"
+        >
+          <span class="text-sm text-muted-foreground">Attendance status</span>
+          {#if teacherData?.submission === "submitted"}
+            {@render stateBadge("Submitted", "APPROVED")}
+          {:else if teacherData?.submission === "partial"}
+            {@render stateBadge("In progress", "PENDING")}
+          {:else}
+            {@render stateBadge("Not submitted", null)}
+          {/if}
+        </div>
+      </Card.Content>
+    </Card.Root>
   {:else if role === "PRINCIPAL"}
     <Card.Root>
       <Card.Header class="gap-1 px-4 sm:px-6">
