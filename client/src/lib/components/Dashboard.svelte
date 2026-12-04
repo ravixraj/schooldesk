@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { now } from "@internationalized/date";
   import IconUsersGroup from "@tabler/icons-svelte/icons/users-group";
   import IconUsers from "@tabler/icons-svelte/icons/users";
   import IconSchool from "@tabler/icons-svelte/icons/school";
@@ -48,6 +47,15 @@
 
   const role = $derived(auth.user?.role ?? "STUDENT");
   const today = $derived(auth.schoolDate || schoolDate());
+  const dateLabel = $derived(
+    new Intl.DateTimeFormat("en-GB", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(`${today}T00:00:00Z`)),
+  );
   const firstName = $derived(auth.user?.name.trim().split(/\s+/)[0] ?? "there");
   const schoolName = $derived(auth.user?.org?.name?.trim() ?? "");
   const classNames = $derived.by(() => {
@@ -83,9 +91,21 @@
       : 0,
   );
 
-  const hour = now("Asia/Kolkata").hour;
+  const indiaHour = Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata",
+      hour: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(new Date())
+      .find((part) => part.type === "hour")?.value ?? "0",
+  );
   const greeting =
-    hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+    indiaHour < 12
+      ? "Good morning"
+      : indiaHour < 17
+        ? "Good afternoon"
+        : "Good evening";
 
   async function load() {
     loading = true;
@@ -204,14 +224,7 @@
         {greeting}, {firstName}
         <span aria-hidden="true">👋</span>
       </Card.Title>
-      <Card.Description>
-        {new Date(`${today}T00:00:00Z`).toLocaleDateString("en-GB", {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-          timeZone: "UTC",
-        })}
-      </Card.Description>
+      <Card.Description>{dateLabel}</Card.Description>
     </Card.Header>
 
     {#if details.length}

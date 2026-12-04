@@ -118,20 +118,50 @@
         <div class="pointer-events-auto max-w-full">
           <Tooltip.Provider delayDuration={200}>
             <Dock aria-label="App navigation" iconSize={44}>
-              {@render dockLink(resolve("/(auth)/home"), "Home", IconHome, pathname === "/home")}
+              {@render dockLink(
+                resolve("/(auth)/home"),
+                "Home",
+                IconHome,
+                pathname === "/home",
+              )}
               {#if auth.user.role === "TEACHER" || auth.user.role === "STUDENT" || auth.user.role === "PRINCIPAL"}
-                {@render dockLink(resolve("/(auth)/attendance"), "Attendance", IconCalendarCheck, pathname === "/attendance")}
+                {@render dockLink(
+                  resolve("/(auth)/attendance"),
+                  "Attendance",
+                  IconCalendarCheck,
+                  pathname === "/attendance",
+                )}
               {/if}
               {#if auth.user.role === "STUDENT" || auth.user.role === "TEACHER"}
-                {@render dockLink(resolve("/(auth)/leave"), "Leave", IconCalendarMinus, pathname === "/leave")}
+                {@render dockLink(
+                  resolve("/(auth)/leave"),
+                  "Leave",
+                  IconCalendarMinus,
+                  pathname === "/leave",
+                )}
               {/if}
               {#if auth.user.role === "PRINCIPAL"}
-                {@render dockLink(resolve("/(auth)/leave"), "Leave requests", IconClipboardList, pathname === "/leave")}
+                {@render dockLink(
+                  resolve("/(auth)/leave"),
+                  "Leave requests",
+                  IconClipboardList,
+                  pathname === "/leave",
+                )}
               {/if}
               {#if auth.user.role === "ADMIN"}
-                {@render dockLink(resolve("/(auth)/admin"), "Admin workspace", IconSchool, pathname === "/admin")}
+                {@render dockLink(
+                  resolve("/(auth)/admin"),
+                  "Admin workspace",
+                  IconSchool,
+                  pathname === "/admin",
+                )}
               {/if}
-              {@render dockLink(resolve("/(auth)/profile"), "Profile", IconUser, pathname === "/profile" && !page.url.hash)}
+              {@render dockLink(
+                resolve("/(auth)/profile"),
+                "Profile",
+                IconUser,
+                pathname === "/profile" && !page.url.hash,
+              )}
             </Dock>
           </Tooltip.Provider>
         </div>
