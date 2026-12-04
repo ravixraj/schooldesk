@@ -3,6 +3,7 @@
   import { now } from "@internationalized/date";
   import IconUser from "@tabler/icons-svelte/icons/user";
   import IconUsersGroup from "@tabler/icons-svelte/icons/users-group";
+  import IconUsers from "@tabler/icons-svelte/icons/users";
   import IconSchool from "@tabler/icons-svelte/icons/school";
   import IconPresentation from "@tabler/icons-svelte/icons/presentation";
   import IconBuildingCommunity from "@tabler/icons-svelte/icons/building-community";
@@ -30,6 +31,12 @@
     destructive: statusStyles.ABSENT,
   };
 
+  type Detail = {
+    label: string;
+    value: string;
+    icon: typeof IconSchool;
+  };
+
   type StudentData = {
     present: number;
     total: number;
@@ -53,10 +60,34 @@
   const role = $derived(auth.user?.role ?? "STUDENT");
   const today = $derived(auth.schoolDate || schoolDate());
   const firstName = $derived(auth.user?.name.trim().split(/\s+/)[0] ?? "there");
-  const schoolName = $derived(auth.user?.org?.name ?? "");
-  const className = $derived(
-    role === "STUDENT" ? (auth.user?.teamMember?.team.name ?? "") : "",
-  );
+  const schoolName = $derived(auth.user?.org?.name?.trim() ?? "");
+  const classNames = $derived.by(() => {
+    const names = [
+      auth.user?.teamMember?.team?.name,
+      ...(auth.user?.ledTeams ?? []).map((team) => team.name),
+    ];
+    return [
+      ...new Set(
+        names
+          .map((name) => name?.trim())
+          .filter((name): name is string => !!name),
+      ),
+    ].join(", ");
+  });
+  const details = $derived.by((): Detail[] => {
+    const rows: Detail[] = [];
+    if (schoolName) {
+      rows.push({ label: "School", value: schoolName, icon: IconSchool });
+    }
+    if (classNames) {
+      rows.push({
+        label: role === "TEACHER" ? "Class Teacher" : "Class",
+        value: classNames,
+        icon: IconUsers,
+      });
+    }
+    return rows;
+  });
   const percent = $derived(
     studentData && studentData.total > 0
       ? Math.round((studentData.present / studentData.total) * 100)
@@ -220,24 +251,35 @@
       </Card.Description>
     </Card.Header>
 
-    {#if schoolName || className}
+    {#if details.length}
       <Card.Content class="px-4 sm:px-6">
-        <div
-          class="flex items-start gap-2 rounded-lg border bg-muted/20 px-4 py-3"
-        >
-          <IconSchool
-            class="mt-0.5 size-4 shrink-0 text-primary/70"
-            aria-hidden="true"
-          />
-          <div class="flex min-w-0 flex-col gap-0.5">
-            {#if schoolName}
-              <span class="font-medium">{schoolName}</span>
-            {/if}
-            {#if className}
-              <span class="text-sm text-muted-foreground">{className}</span>
-            {/if}
-          </div>
-        </div>
+        <dl class="grid gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3">
+          {#each details as detail (detail.label)}
+            {@const DetailIcon = detail.icon}
+            <div
+              class="flex min-w-0 items-center gap-3 rounded-lg border bg-muted/20 p-4"
+            >
+              <div
+                class="flex size-10 shrink-0 items-center justify-center rounded-md bg-background text-primary ring-1 ring-border/70"
+                aria-hidden="true"
+              >
+                <DetailIcon class="size-4.5" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <dt
+                  class="text-xs font-medium uppercase tracking-wide text-muted-foreground"
+                >
+                  {detail.label}
+                </dt>
+                <dd
+                  class="mt-0.5 min-w-0 text-sm font-medium leading-normal wrap-anywhere"
+                >
+                  {detail.value}
+                </dd>
+              </div>
+            </div>
+          {/each}
+        </dl>
       </Card.Content>
     {/if}
   </Card.Root>
@@ -257,9 +299,9 @@
   {:else if errorMessage}
     <div class="space-y-3">
       <p role="alert">{errorMessage}</p>
-      <Button variant="outline" class="min-h-11" onclick={() => void load()}
-        >Try again</Button
-      >
+      <Button variant="outline" class="min-h-11" onclick={() => void load()}>
+        Try again
+      </Button>
     </div>
   {:else if role === "STUDENT"}
     <Card.Root>
@@ -274,6 +316,30 @@
         <Card.Description>Your attendance at a glance</Card.Description>
       </Card.Header>
       <Card.Content class="gap-4 px-4 sm:px-6">
+        <div
+          class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg border bg-muted/20 px-4 py-3"
+        >
+          <span class="flex items-center gap-2 text-sm font-medium">
+            <IconCalendarCheck
+              class="size-4 text-primary/70"
+              aria-hidden="true"
+            />
+            Today's attendance
+          </span>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {@render stateBadge(
+              studentData?.todayStatus
+                ? statusLabels[studentData.todayStatus]
+                : "Not marked yet",
+              studentData?.todayStatus ?? null,
+            )}
+            <span class="text-xs text-muted-foreground">
+              {studentData?.todayStatus
+                ? "Marked by teacher"
+                : "Awaiting teacher"}
+            </span>
+          </div>
+        </div>
         <div class="grid grid-cols-2 gap-2 sm:gap-3">
           {@render statTile(
             `${percent}%`,
@@ -285,17 +351,6 @@
             "Days present",
             tones.success,
           )}
-        </div>
-        <div
-          class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border bg-muted/20 px-4 py-3"
-        >
-          {@render stateBadge(
-            studentData?.todayStatus
-              ? statusLabels[studentData.todayStatus]
-              : "Not marked yet",
-            studentData?.todayStatus ?? null,
-          )}
-          <span class="text-sm text-muted-foreground">(marked by teacher)</span>
         </div>
       </Card.Content>
     </Card.Root>
