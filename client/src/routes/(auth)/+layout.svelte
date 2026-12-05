@@ -23,8 +23,13 @@
   const pathname = $derived(page.url.pathname);
 
   let sessionPromise = $state<Promise<void> | null>(null);
+  let checkingSession = $state(false);
 
   function redirectTarget(path: string): string | null {
+    // On a full page load the store starts empty even when a valid cookie
+    // exists. Do not decide the user is signed out until /auth/me has settled.
+    if (checkingSession || auth.loading) return null;
+
     const user = auth.user;
     if (!user) return resolve("/");
     if (path === "/admin" && user.role !== "ADMIN") {
@@ -39,7 +44,18 @@
   }
 
   function startAuthCheck() {
-    sessionPromise = auth.checkAuth().then(() => followRedirect(pathname));
+    if (checkingSession) return;
+    checkingSession = true;
+    sessionPromise = auth
+      .checkAuth()
+      .then(() => {
+        checkingSession = false;
+        // clearUser() already redirected if there is no valid session.
+        if (auth.user) followRedirect(page.url.pathname);
+      })
+      .catch(() => {
+        checkingSession = false;
+      });
   }
 
   afterNavigate(() => {
