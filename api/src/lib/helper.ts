@@ -124,7 +124,7 @@ export const signToken = (
     throw new Error(`Invalid token expiry: ${expiry}`);
   }
 
-  const now = Math.floor(Date.now() / 1000);
+  const now = Math.floor(Temporal.Now.instant().epochMilliseconds / 1000);
 
   return sign(
     { ...payload, jti: crypto.randomUUID(), iat: now, exp: now + seconds },

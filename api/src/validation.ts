@@ -56,10 +56,9 @@ const profileSchema = z.object({
   dob: z.iso
     .date("Date of birth must be a valid YYYY-MM-DD date")
     .refine(
-      (date) => date <= schoolDate(),
+      (date) => Temporal.PlainDate.compare(date, schoolDate()) <= 0,
       "Date of birth cannot be in the future",
-    )
-    .transform((date) => new Date(`${date}T00:00:00Z`)),
+    ),
   address: z
     .string("Enter a valid address")
     .trim()

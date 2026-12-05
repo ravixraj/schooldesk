@@ -3,6 +3,7 @@ import {
   USER_ROLE,
   ok,
   HTTPStatus,
+  schoolDate,
   type UserRole,
 } from "#const";
 import {
@@ -105,7 +106,7 @@ export default new Hono<AuthEnv>()
       // reviewedAt is stamped exactly once and cannot be overwritten.
       const [updated] = await db
         .update(leave)
-        .set({ status, reviewedAt: new Date() })
+        .set({ status, reviewedAt: schoolDate() })
         .where(
           and(
             eq(leave.id, leaveId),
@@ -207,6 +208,7 @@ export default new Hono<AuthEnv>()
           startDate,
           endDate,
           reason,
+          createdAt: schoolDate(),
         })
         .returning(leaveFields);
 

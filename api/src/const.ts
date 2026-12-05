@@ -55,15 +55,9 @@ export const LEAVE_STATUSES = {
   REJECTED: "REJECTED",
 } as const;
 
-// All schools currently use India time. Keep calendar dates independent of UTC.
-export function schoolDate(now = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
-  const value = (type: string) =>
-    parts.find((part) => part.type === type)!.value;
-  return `${value("year")}-${value("month")}-${value("day")}`;
+const SCHOOL_TIME_ZONE = "Asia/Kolkata";
+export function schoolDate(
+  now: Temporal.ZonedDateTime = Temporal.Now.zonedDateTimeISO(SCHOOL_TIME_ZONE),
+): string {
+  return now.withTimeZone(SCHOOL_TIME_ZONE).toPlainDate().toString();
 }

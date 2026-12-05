@@ -4,7 +4,7 @@ import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 export default defineConfig({
   worker: {
     name: "sms-api",
-    compatibilityDate: "2026-11-01",
+    compatibilityDate: "2026-12-01",
     entrypoint,
     env: {
       DATABASE_URL: bindings.secret(),

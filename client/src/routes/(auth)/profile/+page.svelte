@@ -76,7 +76,7 @@
     rows.push(
       {
         label: "Date of birth",
-        value: formatDate(user.dob?.slice(0, 10)),
+        value: formatDate(user.dob),
         icon: IconCalendar,
       },
       {

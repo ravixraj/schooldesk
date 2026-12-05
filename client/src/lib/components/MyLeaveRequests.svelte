@@ -10,6 +10,7 @@
     schoolDate,
   } from "#lib/validation.js";
   import { handleZodError } from "#lib/handleZodError.js";
+  import { duration, formatDate } from "#lib/dates.js";
   import DatePicker from "#lib/components/DatePicker.svelte";
   import * as Card from "#lib/components/ui/card/index.js";
   import * as Dialog from "#lib/components/ui/dialog/index.js";
@@ -60,26 +61,6 @@
   );
   const hasPrev = $derived(offset > 0);
   const hasNext = $derived(offset + limit < pagination.total);
-
-  const dateFormat = new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-
-  // Accepts YYYY-MM-DD dates and full ISO strings from date columns.
-  function formatDate(value: string | null) {
-    if (!value) return "—";
-    return dateFormat.format(new Date(`${value.slice(0, 10)}T00:00:00Z`));
-  }
-
-  function duration(startDate: string, endDate: string) {
-    const from = Date.parse(`${startDate}T00:00:00Z`);
-    const to = Date.parse(`${endDate}T00:00:00Z`);
-    if (Number.isNaN(from) || Number.isNaN(to) || to < from) return 0;
-    return Math.round((to - from) / 86_400_000) + 1;
-  }
 
   function changeDates(value: string, finish?: string) {
     start = value;
