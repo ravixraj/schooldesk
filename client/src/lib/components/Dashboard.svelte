@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, type Snippet } from "svelte";
   import IconUsersGroup from "@tabler/icons-svelte/icons/users-group";
   import IconUsers from "@tabler/icons-svelte/icons/users";
   import IconSchool from "@tabler/icons-svelte/icons/school";
@@ -47,6 +47,7 @@
 
   const role = $derived(auth.user?.role ?? "STUDENT");
   const today = $derived(auth.schoolDate || schoolDate());
+  const sunday = $derived(new Date(`${today}T00:00:00Z`).getUTCDay() === 0);
   const dateLabel = $derived(
     new Intl.DateTimeFormat("en-GB", {
       weekday: "long",
@@ -215,6 +216,45 @@
   {/if}
 {/snippet}
 
+<!-- Shared attendance status row; hidden on Sundays for both roles. -->
+{#snippet attendanceStatusRow(label: string, content: Snippet)}
+  {#if !sunday}
+    <div
+      class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg border bg-muted/20 px-4 py-3"
+    >
+      <span class="flex items-center gap-2 text-sm font-medium">
+        <IconCalendarCheck class="size-4 text-primary/70" aria-hidden="true" />
+        {label}
+      </span>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {@render content()}
+      </div>
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet studentAttendanceStatus()}
+  {@render stateBadge(
+    studentData?.todayStatus
+      ? statusLabels[studentData.todayStatus]
+      : "Not marked yet",
+    studentData?.todayStatus ?? null,
+  )}
+  <span class="text-xs text-muted-foreground">
+    {studentData?.todayStatus ? "Marked by teacher" : "Awaiting teacher"}
+  </span>
+{/snippet}
+
+{#snippet teacherAttendanceStatus()}
+  {#if teacherData?.submission === "submitted"}
+    {@render stateBadge("Submitted", "APPROVED")}
+  {:else if teacherData?.submission === "partial"}
+    {@render stateBadge("In progress", "PENDING")}
+  {:else}
+    {@render stateBadge("Not submitted", null)}
+  {/if}
+{/snippet}
+
 <main
   class="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-8"
 >
@@ -292,30 +332,10 @@
         <Card.Description>Your attendance at a glance</Card.Description>
       </Card.Header>
       <Card.Content class="gap-4 px-4 sm:px-6">
-        <div
-          class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg border bg-muted/20 px-4 py-3"
-        >
-          <span class="flex items-center gap-2 text-sm font-medium">
-            <IconCalendarCheck
-              class="size-4 text-primary/70"
-              aria-hidden="true"
-            />
-            Today's attendance
-          </span>
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {@render stateBadge(
-              studentData?.todayStatus
-                ? statusLabels[studentData.todayStatus]
-                : "Not marked yet",
-              studentData?.todayStatus ?? null,
-            )}
-            <span class="text-xs text-muted-foreground">
-              {studentData?.todayStatus
-                ? "Marked by teacher"
-                : "Awaiting teacher"}
-            </span>
-          </div>
-        </div>
+        {@render attendanceStatusRow(
+          "Today's attendance",
+          studentAttendanceStatus,
+        )}
         <div class="grid grid-cols-2 gap-2 sm:gap-3">
           {@render statTile(
             `${percent}%`,
@@ -340,6 +360,10 @@
         <Card.Description>Attendance marked for today</Card.Description>
       </Card.Header>
       <Card.Content class="gap-4 px-4 sm:px-6">
+        {@render attendanceStatusRow(
+          "Attendance status",
+          teacherAttendanceStatus,
+        )}
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
           {@render statTile(
             teacherData?.total ?? 0,
@@ -361,18 +385,6 @@
             "Leave",
             statusStyles.LEAVE,
           )}
-        </div>
-        <div
-          class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border bg-muted/20 px-4 py-3"
-        >
-          <span class="text-sm text-muted-foreground">Attendance status</span>
-          {#if teacherData?.submission === "submitted"}
-            {@render stateBadge("Submitted", "APPROVED")}
-          {:else if teacherData?.submission === "partial"}
-            {@render stateBadge("In progress", "PENDING")}
-          {:else}
-            {@render stateBadge("Not submitted", null)}
-          {/if}
         </div>
       </Card.Content>
     </Card.Root>
