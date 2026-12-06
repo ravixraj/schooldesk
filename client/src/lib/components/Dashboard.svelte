@@ -27,6 +27,7 @@
 
   type StudentData = {
     present: number;
+    absent: number;
     total: number;
     todayStatus: AttendanceStatus | null;
   };
@@ -126,6 +127,7 @@
         const latest = result.data.records[0];
         studentData = {
           present: summary?.present ?? 0,
+          absent: summary?.absent ?? 0,
           total: summary?.total ?? 0,
           todayStatus: latest?.date === today ? latest.status : null,
         };
@@ -336,7 +338,7 @@
           "Today's attendance",
           studentAttendanceStatus,
         )}
-        <div class="grid grid-cols-2 gap-2 sm:gap-3">
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
           {@render statTile(
             `${percent}%`,
             "Attendance percentage",
@@ -346,6 +348,11 @@
             studentData?.present ?? 0,
             "Days present",
             statusStyles.PRESENT,
+          )}
+          {@render statTile(
+            studentData?.absent ?? 0,
+            "Days absent",
+            statusStyles.ABSENT,
           )}
         </div>
       </Card.Content>
