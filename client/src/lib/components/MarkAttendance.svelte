@@ -5,13 +5,14 @@
   import { auth } from "#lib/stores/auth.svelte.js";
   import { Button } from "#lib/components/ui/button/index.js";
   import DatePicker from "./DatePicker.svelte";
-  import { parseDate } from "@internationalized/date";
+  import { getDayOfWeek, parseDate } from "@internationalized/date";
   import { markAttendanceDateSchema, schoolDate } from "#lib/validation.js";
   import { handleZodError } from "#lib/handleZodError.js";
   import * as Card from "#lib/components/ui/card/index.js";
   import IconUsers from "@tabler/icons-svelte/icons/users";
   import IconUsersGroup from "@tabler/icons-svelte/icons/users-group";
   import IconCalendarCheck from "@tabler/icons-svelte/icons/calendar-check";
+  import IconCalendarX from "@tabler/icons-svelte/icons/calendar-x";
   import IconChevronLeft from "@tabler/icons-svelte/icons/chevron-left";
   import IconChevronRight from "@tabler/icons-svelte/icons/chevron-right";
   import * as Avatar from "#lib/components/ui/avatar/index.js";
@@ -27,6 +28,10 @@
   } as const;
   type Status = keyof typeof labels;
   const statuses = Object.keys(labels) as Status[];
+
+  function isSunday(day: string) {
+    return Boolean(day) && getDayOfWeek(parseDate(day), "en-US", "sun") === 0;
+  }
 
   // The API returns field-level details for validation failures; show them
   // instead of the generic "One or more fields are invalid" message.
@@ -54,6 +59,7 @@
   >([]);
   const initialDate = auth.schoolDate || schoolDate();
   let date = $state(initialDate);
+  const sunday = $derived(isSunday(date));
   let loading = $state(true);
   let loadError = $state("");
   let saving = $state(false);
@@ -94,6 +100,7 @@
   }
 
   function mark(row: (typeof rows)[number], status: Status) {
+    if (sunday) return;
     if (row.status !== status) dirty = true;
     row.status = status;
     feedback = "";
@@ -140,7 +147,7 @@
   });
 
   async function save() {
-    if (!team || saving || !rows.length) return;
+    if (sunday || !team || saving || !rows.length) return;
     saving = true;
     feedback = "";
     try {
@@ -213,7 +220,7 @@
           </span>
         </div>
         <div class="flex flex-col gap-2 sm:ml-auto sm:flex-row sm:items-center">
-          {#if !loading && !loadError && rows.length}
+          {#if !loading && !loadError && !sunday && rows.length}
             <Button
               variant="outline"
               class="min-h-11 w-full px-3 sm:w-auto"
@@ -299,6 +306,19 @@
             Try again
           </Button>
         </div>
+      {:else if sunday}
+        <Empty.Root>
+          <Empty.Header>
+            <Empty.Media variant="icon">
+              <IconCalendarX aria-hidden="true" />
+            </Empty.Media>
+            <Empty.Title>No attendance on Sundays</Empty.Title>
+            <Empty.Description>
+              Attendance is not marked on Sundays. Choose another date to mark
+              attendance.
+            </Empty.Description>
+          </Empty.Header>
+        </Empty.Root>
       {:else if !rows.length}
         <Empty.Root>
           <Empty.Header>
