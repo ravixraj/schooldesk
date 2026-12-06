@@ -36,12 +36,6 @@
     LEAVE: "L",
   };
   const today = $derived(auth.schoolDate || schoolDate());
-  const todayYear = $derived(Number(today.slice(0, 4)));
-  const todayMonth = $derived(Number(today.slice(5, 7)));
-  const academicStart = $derived(todayMonth >= 4 ? todayYear : todayYear - 1);
-  const session = $derived(
-    `${academicStart}-${String((academicStart + 1) % 100).padStart(2, "0")}`,
-  );
 
   let month = $state(schoolDate().slice(0, 7));
   const monthStart = $derived(parseDate(`${month}-01`));
@@ -53,12 +47,6 @@
   let monthData = $state<AttendanceData | null>(null);
   let loading = $state(true);
   let errorMessage = $state("");
-
-  const className = $derived.by(() => {
-    const name = auth.user?.teamMember?.team.name?.trim();
-    if (!name) return "Your attendance";
-    return name.toLowerCase().startsWith("class") ? name : `Class ${name}`;
-  });
 
   const monthLabel = $derived(monthFormatter.format(monthStart.toDate("UTC")));
 
@@ -141,7 +129,6 @@
         <IconCalendarCheck class="size-4 text-primary/70" aria-hidden="true" />
         My attendance
       </Card.Title>
-      <Card.Description>{className} · {session}</Card.Description>
     </Card.Header>
     <Card.Content class="gap-4 px-4 sm:px-6">
       <nav
@@ -187,8 +174,10 @@
           <Button
             variant="outline"
             class="min-h-11"
-            onclick={() => void loadMonth()}>Try again</Button
+            onclick={() => void loadMonth()}
           >
+            Try again
+          </Button>
         </div>
       {:else}
         <section
