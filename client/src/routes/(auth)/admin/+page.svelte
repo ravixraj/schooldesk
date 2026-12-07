@@ -487,20 +487,54 @@
       void createTeamFee();
     }}
   >
-    <Field.Field><Field.FieldLabel for="fee-org">School ID</Field.FieldLabel><Input
-      id="fee-org" bind:value={feeOrgId} placeholder="UUID" required
-    /></Field.Field>
-    <Field.Field><Field.FieldLabel for="fee-team">Team ID</Field.FieldLabel><Input
-      id="fee-team" bind:value={feeTeamId} placeholder="UUID" required
-    /></Field.Field>
-    <Field.Field><Field.FieldLabel for="fee-year">Academic year start</Field.FieldLabel><Input
-      id="fee-year" type="date" bind:value={feeAcademicYear} required
-    /><p class="text-xs text-muted-foreground">Choose April 1 for the academic year start.</p></Field.Field>
-    <Field.Field><Field.FieldLabel for="fee-amount">Monthly fee amount (₹)</Field.FieldLabel><Input
-      id="fee-amount" type="number" min="0" max="10000000" step="1" bind:value={feeMonthlyAmount} required
-    /></Field.Field>
+    <Field.Field
+      ><Field.FieldLabel for="fee-org">School ID</Field.FieldLabel><Input
+        id="fee-org"
+        bind:value={feeOrgId}
+        placeholder="UUID"
+        required
+      /></Field.Field
+    >
+    <Field.Field
+      ><Field.FieldLabel for="fee-team">Team ID</Field.FieldLabel><Input
+        id="fee-team"
+        bind:value={feeTeamId}
+        placeholder="UUID"
+        required
+      /></Field.Field
+    >
+    <Field.Field>
+      <Field.FieldLabel for="fee-year">Academic year start</Field.FieldLabel>
+      <DatePicker
+        id="fee-year"
+        value={feeAcademicYear}
+        label="Academic year start"
+        onchange={(value) => (feeAcademicYear = value)}
+      />
+      <p class="text-xs text-muted-foreground">
+        Choose April 1 for the academic year start.
+      </p>
+    </Field.Field>
+    <Field.Field
+      ><Field.FieldLabel for="fee-amount"
+        >Monthly fee amount (₹)</Field.FieldLabel
+      ><Input
+        id="fee-amount"
+        type="number"
+        min="0"
+        max="10000000"
+        step="1"
+        bind:value={feeMonthlyAmount}
+        required
+      /></Field.Field
+    >
     <Dialog.Footer>
-      <Button type="submit" disabled={pending.createTeamFee || !feeOrgId.trim() || !feeTeamId.trim()}>
+      <Button
+        type="submit"
+        disabled={pending.createTeamFee ||
+          !feeOrgId.trim() ||
+          !feeTeamId.trim()}
+      >
         {#if pending.createTeamFee}<Spinner data-icon="inline-start" />{/if}
         {pending.createTeamFee ? "Creating…" : "Create team fees"}
       </Button>

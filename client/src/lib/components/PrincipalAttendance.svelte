@@ -8,6 +8,7 @@
   import * as Select from "#lib/components/ui/select/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Spinner } from "#lib/components/ui/spinner/index.js";
+  import DatePicker from "#lib/components/DatePicker.svelte";
   import IconUsersGroup from "@tabler/icons-svelte/icons/users-group";
   import IconCalendarCheck from "@tabler/icons-svelte/icons/calendar-check";
 
@@ -140,13 +141,15 @@
             <label for="principal-attendance-date" class="text-sm font-medium">
               Date
             </label>
-            <input
+            <DatePicker
               id="principal-attendance-date"
-              type="date"
-              class="h-11 w-full rounded-md border bg-background px-3 text-sm"
+              label="Attendance date"
               max={auth.schoolDate || schoolDate()}
-              bind:value={date}
-              onchange={() => void loadReport(selectedTeamId, date)}
+              value={date}
+              onchange={(value) => {
+                date = value;
+                void loadReport(selectedTeamId, value);
+              }}
             />
           </div>
         </div>
