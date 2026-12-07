@@ -55,6 +55,21 @@ export const LEAVE_STATUSES = {
   REJECTED: "REJECTED",
 } as const;
 
+export const FEE_STATUSES = {
+  UNPAID: "UNPAID",
+  PARTIAL: "PARTIAL",
+  PAID: "PAID",
+} as const;
+
+export type FeeStatus = (typeof FEE_STATUSES)[keyof typeof FEE_STATUSES];
+
+export const PAYMENT_METHODS = {
+  CASH: "CASH",
+  UPI: "UPI",
+  BANK: "BANK",
+  CHEQUE: "CHEQUE",
+} as const;
+
 const SCHOOL_TIME_ZONE = "Asia/Kolkata";
 export function schoolDate(
   now: Temporal.ZonedDateTime = Temporal.Now.zonedDateTimeISO(SCHOOL_TIME_ZONE),

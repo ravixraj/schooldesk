@@ -16,6 +16,7 @@
     IconCalendarMinus,
     IconSchool,
     IconClipboardList,
+    IconReceipt,
   } from "@tabler/icons-svelte";
 
   let { children }: LayoutProps = $props();
@@ -162,6 +163,14 @@
                   "Leave requests",
                   IconClipboardList,
                   pathname === "/leave",
+                )}
+              {/if}
+              {#if auth.user.role === "STUDENT" || auth.user.role === "PRINCIPAL"}
+                {@render dockLink(
+                  resolve("/(auth)/fees"),
+                  "Fees",
+                  IconReceipt,
+                  pathname === "/fees",
                 )}
               {/if}
               {#if auth.user.role === "ADMIN"}

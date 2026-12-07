@@ -12,6 +12,7 @@ import adminRouter from "#routes/admin";
 import attendanceRouter from "#routes/attendance";
 import leaveRouter from "#routes/leave";
 import teamRouter from "#routes/team";
+import feesRouter from "#routes/fees";
 import { HTTPStatus } from "./const";
 
 // mw
@@ -81,7 +82,8 @@ const app = new Hono<AuthEnv>()
   .route("/admin", adminRouter)
   .route("/team", teamRouter)
   .route("/leave", leaveRouter)
-  .route("/attendance", attendanceRouter);
+  .route("/attendance", attendanceRouter)
+  .route("/fees", feesRouter);
 
 export type AppType = ApplyGlobalResponse<
   typeof app,

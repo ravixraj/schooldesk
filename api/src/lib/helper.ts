@@ -1,4 +1,4 @@
-import { HTTPStatus } from "#const";
+import { FEE_STATUSES, HTTPStatus, type FeeStatus } from "#const";
 import type { AuthEnv } from "#middleware/auth";
 import type { Context } from "hono";
 import { deleteCookie, setCookie } from "hono/cookie";
@@ -110,6 +110,15 @@ export const passwordMatch = async (
   } catch {
     return false;
   }
+};
+
+export const deriveFeeStatus = (
+  amount: number,
+  paidAmount: number,
+): FeeStatus => {
+  if (paidAmount === amount) return FEE_STATUSES.PAID;
+  if (paidAmount > 0 && paidAmount < amount) return FEE_STATUSES.PARTIAL;
+  return FEE_STATUSES.UNPAID;
 };
 
 // JWT signing

@@ -140,6 +140,21 @@ export const updateTeamSchema = z
     },
   );
 
+export const createTeamFeeSchema = z.object({
+  orgid: uuidSchema("Invalid school id"),
+  teamid: uuidSchema("Invalid team id"),
+  academicYear: z.iso
+    .date("Academic year must be a valid date")
+    .refine((date) => date.slice(5) === "04-01", {
+      error: "Academic year must start on April 1 (YYYY-04-01)",
+    }),
+  monthlyAmount: z
+    .number("Monthly amount must be a number")
+    .int("Monthly amount must be an integer")
+    .min(0, "Monthly amount cannot be negative")
+    .max(10_000_000, "Monthly amount is too large"),
+});
+
 export const addTeamMemberSchema = z.object({
   orgid: uuidSchema("Invalid school id"),
   teamid: uuidSchema("Invalid team id"),

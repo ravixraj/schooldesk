@@ -3,9 +3,9 @@ import { authMw, verifyPermission, type AuthEnv } from "#middleware/auth";
 import { bodyLimitMw } from "#middleware/bodyLimit";
 import { zValidator } from "#middleware/zValidator";
 import { HTTPException } from "hono/http-exception";
-import { org, team, teamMember, user } from "#db/schema";
-import { hashPassword, uploadAvatar } from "#lib/helper";
-import { teamDbError, teamMemberDbError } from "#lib/dbError";
+import { org, studentFee, team, teamFee, teamMember, user } from "#db/schema";
+import { deriveFeeStatus, hashPassword, uploadAvatar } from "#lib/helper";
+import { teamDbError, teamFeeDbError, teamMemberDbError } from "#lib/dbError";
 import { and, eq } from "drizzle-orm";
 import { USER_ROLE, ok, HTTPStatus } from "#const";
 import {
@@ -16,6 +16,7 @@ import {
   updateTeamSchema,
   addTeamMemberSchema,
   deleteTeamMemberSchema,
+  createTeamFeeSchema,
 } from "#validation";
 
 export default new Hono<AuthEnv>()
@@ -252,5 +253,92 @@ export default new Hono<AuthEnv>()
           message: "Team member not found",
         });
       return c.json(ok(deleted), HTTPStatus.OK);
+    },
+  )
+  .post(
+    "/team/fee",
+    bodyLimitMw(2 * 1024),
+    zValidator("json", createTeamFeeSchema),
+    async (c) => {
+      const db = c.get("db");
+      const { orgid, teamid, academicYear, monthlyAmount } =
+        c.req.valid("json");
+
+      const existingTeam = await db.query.team.findFirst({
+        where: { id: teamid, orgid },
+        columns: { id: true },
+      });
+      if (!existingTeam)
+        throw new HTTPException(HTTPStatus.NOT_FOUND, {
+          message: "Team not found",
+        });
+
+      const members = await db
+        .select({ userid: teamMember.userid })
+        .from(teamMember)
+        .where(and(eq(teamMember.orgid, orgid), eq(teamMember.teamid, teamid)));
+
+      const academicStart = Temporal.PlainDate.from(academicYear);
+      const months = Array.from({ length: 12 }, (_, index) =>
+        academicStart.add({ months: index }).toString(),
+      );
+      const feeRows = members.flatMap(({ userid }) =>
+        months.map((month) => ({
+          orgid,
+          teamid,
+          userid,
+          academicYear,
+          month,
+          amount: monthlyAmount,
+          paidAmount: 0,
+          status: deriveFeeStatus(monthlyAmount, 0),
+        })),
+      );
+
+      try {
+        const [created] = await db
+          .insert(teamFee)
+          .values({ orgid, teamid, academicYear, monthlyAmount })
+          .returning({
+            orgid: teamFee.orgid,
+            teamid: teamFee.teamid,
+            academicYear: teamFee.academicYear,
+            monthlyAmount: teamFee.monthlyAmount,
+          });
+        if (!created)
+          throw new HTTPException(HTTPStatus.INTERNAL_SERVER_ERROR, {
+            message: "Failed to create team fee",
+          });
+
+        try {
+          // One statement keeps the generated student fees atomic.
+          if (feeRows.length > 0) await db.insert(studentFee).values(feeRows);
+        } catch (error) {
+          // neon-http has no interactive transactions: undo the header row if
+          // generating the student fees failed.
+          await db
+            .delete(teamFee)
+            .where(
+              and(
+                eq(teamFee.orgid, orgid),
+                eq(teamFee.teamid, teamid),
+                eq(teamFee.academicYear, academicYear),
+              ),
+            )
+            .catch(() => {});
+          throw error;
+        }
+
+        return c.json(
+          ok({
+            teamFee: created,
+            studentsCount: members.length,
+            feesCreated: feeRows.length,
+          }),
+          HTTPStatus.CREATED,
+        );
+      } catch (error) {
+        throw teamFeeDbError(error);
+      }
     },
   );

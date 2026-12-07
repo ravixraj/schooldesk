@@ -63,3 +63,11 @@ export const teamMemberDbError = (error: unknown): HTTPException =>
     notNull: "School, team and user are required",
     fallback: "Failed to save team member",
   });
+
+export const teamFeeDbError = (error: unknown): HTTPException =>
+  constraintDbError(error, {
+    conflict: "Fees for this team and academic year already exist",
+    foreignKey: "Team must belong to the selected school",
+    notNull: "School, team, academic year and monthly amount are required",
+    fallback: "Failed to save team fee",
+  });

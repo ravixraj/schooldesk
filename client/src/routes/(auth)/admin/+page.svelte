@@ -9,6 +9,7 @@
     addTeamMemberSchema,
     deleteTeamMemberSchema,
     createTeamSchema,
+    createTeamFeeSchema,
     createUserSchema,
     deleteOrgSchema,
     orgSchema,
@@ -51,6 +52,7 @@
     createOrg: false,
     deleteOrg: false,
     createTeam: false,
+    createTeamFee: false,
     updateTeam: false,
     addMember: false,
     removeMember: false,
@@ -60,6 +62,7 @@
     createOrg: false,
     deleteOrg: false,
     createTeam: false,
+    createTeamFee: false,
     updateTeam: false,
     addMember: false,
     removeMember: false,
@@ -174,6 +177,55 @@
       });
     } finally {
       pending.createTeam = false;
+    }
+  }
+
+  // --- Create team fees ---
+  let feeOrgId = $state("");
+  let feeTeamId = $state("");
+  const currentAcademicYearStart = () => {
+    const today = schoolDate();
+    const year = Number(today.slice(0, 4)) - (today.slice(5, 7) < "04" ? 1 : 0);
+    return `${year}-04-01`;
+  };
+  let feeAcademicYear = $state(currentAcademicYearStart());
+  let feeMonthlyAmount = $state(0);
+
+  async function createTeamFee() {
+    if (pending.createTeamFee) return;
+    pending.createTeamFee = true;
+    try {
+      const input = handleZodError(
+        createTeamFeeSchema.safeParse({
+          orgid: feeOrgId,
+          teamid: feeTeamId,
+          academicYear: feeAcademicYear,
+          monthlyAmount: Number(feeMonthlyAmount),
+        }),
+      );
+      const response = await client.api.admin.team.fee.$post(
+        { json: input },
+        { init: { signal: AbortSignal.timeout(20_000) } },
+      );
+      const result = await response.json();
+      if (!result.success) {
+        if (response.status === 401) auth.clearUser();
+        throw new Error(result.message);
+      }
+      toast.success("Team fees created", {
+        description: `Created ${result.data.feesCreated} monthly fee records for ${result.data.studentsCount} students.`,
+      });
+      feeOrgId = "";
+      feeTeamId = "";
+      feeAcademicYear = currentAcademicYearStart();
+      feeMonthlyAmount = 0;
+      open.createTeamFee = false;
+    } catch (error) {
+      toast.error("Unable to create team fees.", {
+        description: error instanceof Error ? error.message : String(error),
+      });
+    } finally {
+      pending.createTeamFee = false;
     }
   }
 
@@ -425,6 +477,35 @@
       {@render form()}
     </Dialog.Content>
   </Dialog.Root>
+{/snippet}
+
+{#snippet teamFeeForm()}
+  <form
+    class="grid gap-4"
+    onsubmit={(event) => {
+      event.preventDefault();
+      void createTeamFee();
+    }}
+  >
+    <Field.Field><Field.FieldLabel for="fee-org">School ID</Field.FieldLabel><Input
+      id="fee-org" bind:value={feeOrgId} placeholder="UUID" required
+    /></Field.Field>
+    <Field.Field><Field.FieldLabel for="fee-team">Team ID</Field.FieldLabel><Input
+      id="fee-team" bind:value={feeTeamId} placeholder="UUID" required
+    /></Field.Field>
+    <Field.Field><Field.FieldLabel for="fee-year">Academic year start</Field.FieldLabel><Input
+      id="fee-year" type="date" bind:value={feeAcademicYear} required
+    /><p class="text-xs text-muted-foreground">Choose April 1 for the academic year start.</p></Field.Field>
+    <Field.Field><Field.FieldLabel for="fee-amount">Monthly fee amount (₹)</Field.FieldLabel><Input
+      id="fee-amount" type="number" min="0" max="10000000" step="1" bind:value={feeMonthlyAmount} required
+    /></Field.Field>
+    <Dialog.Footer>
+      <Button type="submit" disabled={pending.createTeamFee || !feeOrgId.trim() || !feeTeamId.trim()}>
+        {#if pending.createTeamFee}<Spinner data-icon="inline-start" />{/if}
+        {pending.createTeamFee ? "Creating…" : "Create team fees"}
+      </Button>
+    </Dialog.Footer>
+  </form>
 {/snippet}
 
 {#snippet orgForm()}
@@ -856,6 +937,13 @@
         "Create team",
         "Create a team in a school.",
         teamForm,
+      )}
+      {@render adminDialog(
+        IconUsersGroup,
+        "createTeamFee",
+        "Create team fees",
+        "Set a monthly fee for a team and generate this academic year's monthly student fees.",
+        teamFeeForm,
       )}
       {@render adminDialog(
         IconEdit,
