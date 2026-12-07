@@ -16,15 +16,15 @@
 
   // Only the component needed by the current role/view is downloaded.
   const activeView = $derived(
-    isTeacher
+    isTeacher || isPrincipal
       ? view === "mark"
         ? import("#lib/components/MarkAttendance.svelte")
-        : import("#lib/components/ShowAttendance.svelte")
-      : isStudent
-        ? import("#lib/components/ShowAttendance.svelte")
         : isPrincipal
           ? import("#lib/components/PrincipalAttendance.svelte")
-          : null,
+          : import("#lib/components/ShowAttendance.svelte")
+      : isStudent
+        ? import("#lib/components/ShowAttendance.svelte")
+        : null,
   );
 </script>
 
@@ -33,7 +33,7 @@
   <meta name="description" content="Track your attendance." />
 </svelte:head>
 
-{#if isTeacher}
+{#if isTeacher || isPrincipal}
   <div
     class="mx-auto flex w-full max-w-6xl justify-center px-4 pt-6 sm:px-6 lg:px-8"
   >
@@ -48,7 +48,7 @@
         Mark attendance
       </ToggleGroup.Item>
       <ToggleGroup.Item value="mine" class="min-h-11 flex-1 px-4">
-        My attendance
+        {isPrincipal ? "Show attendance" : "My attendance"}
       </ToggleGroup.Item>
     </ToggleGroup.Root>
   </div>

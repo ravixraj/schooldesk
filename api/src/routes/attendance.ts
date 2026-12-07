@@ -23,31 +23,31 @@ export default new Hono<AuthEnv>()
   .post(
     "/",
     bodyLimitMw(16 * 1024),
-    verifyPermission(USER_ROLE.TEACHER),
+    verifyPermission([USER_ROLE.TEACHER, USER_ROLE.PRINCIPAL]),
     zValidator("json", markAttendanceSchema),
     async (c) => {
       const db = c.get("db");
       const { teamid, date, records } = c.req.valid("json");
-      const teacherId = c.get("user").userid;
-      const teacher = await db.query.user.findFirst({
-        where: { id: teacherId, role: USER_ROLE.TEACHER },
+      const { userid, role } = c.get("user");
+      const leader = await db.query.user.findFirst({
+        where: { id: userid, role },
         columns: { orgid: true },
       });
-      if (!teacher?.orgid)
+      if (!leader?.orgid)
         throw new HTTPException(HTTPStatus.FORBIDDEN, {
           message: "No school assigned to your account",
         });
 
       // Check leadership first; never derive it from the submitted roster.
-      const teacherTeam = await db.query.team.findFirst({
+      const leaderTeam = await db.query.team.findFirst({
         where: {
           id: teamid,
-          orgid: teacher.orgid,
-          leaderid: teacherId,
+          orgid: leader.orgid,
+          leaderid: userid,
         },
         columns: { id: true },
       });
-      if (!teacherTeam)
+      if (!leaderTeam)
         throw new HTTPException(HTTPStatus.FORBIDDEN, {
           message: "You do not lead this team in your school",
         });
@@ -60,9 +60,9 @@ export default new Hono<AuthEnv>()
         .innerJoin(user, eq(user.id, teamMember.userid))
         .where(
           and(
-            eq(teamMember.orgid, teacher.orgid),
+            eq(teamMember.orgid, leader.orgid),
             eq(teamMember.teamid, teamid),
-            eq(user.orgid, teacher.orgid),
+            eq(user.orgid, leader.orgid),
             inArray(teamMember.userid, userIds),
           ),
         );
@@ -85,7 +85,7 @@ export default new Hono<AuthEnv>()
         );
       if (
         existing.some(
-          (row) => row.orgid !== teacher.orgid || row.teamid !== teamid,
+          (row) => row.orgid !== leader.orgid || row.teamid !== teamid,
         )
       ) {
         throw new HTTPException(HTTPStatus.CONFLICT, {
@@ -99,10 +99,10 @@ export default new Hono<AuthEnv>()
         .values(
           records.map((record) => ({
             ...record,
-            orgid: teacher.orgid!,
+            orgid: leader.orgid!,
             teamid,
             date,
-            markedBy: teacherId,
+            markedBy: userid,
           })),
         )
         .onConflictDoUpdate({

@@ -30,7 +30,7 @@
 
   const classNames = $derived.by(() => {
     const names = [
-      user?.teamMember?.team?.name,
+      user?.role === "STUDENT" ? user.teamMember?.team?.name : undefined,
       ...(user?.ledTeams ?? []).map((team) => team.name),
     ];
 

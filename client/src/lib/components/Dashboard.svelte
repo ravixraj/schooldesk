@@ -63,7 +63,7 @@
   const schoolName = $derived(auth.user?.org?.name?.trim() ?? "");
   const classNames = $derived.by(() => {
     const names = [
-      auth.user?.teamMember?.team?.name,
+      role === "STUDENT" ? auth.user?.teamMember?.team?.name : undefined,
       ...(auth.user?.ledTeams ?? []).map((team) => team.name),
     ];
     return [

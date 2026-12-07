@@ -11,27 +11,27 @@ export default new Hono<AuthEnv>()
   .use(authMw)
   .get(
     "/member",
-    verifyPermission(USER_ROLE.TEACHER),
+    verifyPermission([USER_ROLE.TEACHER, USER_ROLE.PRINCIPAL]),
     zValidator("query", teamMemberQuerySchema),
     async (c) => {
       const db = c.get("db");
       const { date = schoolDate() } = c.req.valid("query");
-      const teacherId = c.get("user").userid;
-      const teacher = await db.query.user.findFirst({
-        where: { id: teacherId, role: USER_ROLE.TEACHER },
+      const { userid, role } = c.get("user");
+      const leader = await db.query.user.findFirst({
+        where: { id: userid, role },
         columns: { orgid: true },
       });
-      if (!teacher?.orgid)
+      if (!leader?.orgid)
         throw new HTTPException(HTTPStatus.FORBIDDEN, {
           message: "No school assigned to your account",
         });
-      const teacherTeam = await db.query.team.findFirst({
-        where: { leaderid: teacherId, orgid: teacher.orgid },
+      const leaderTeam = await db.query.team.findFirst({
+        where: { leaderid: userid, orgid: leader.orgid },
         columns: { id: true, name: true },
         with: {
           teamMembers: {
             columns: {},
-            where: { user: { orgid: teacher.orgid } },
+            where: { user: { orgid: leader.orgid } },
             with: {
               user: {
                 columns: { id: true, name: true, email: true },
@@ -40,12 +40,12 @@ export default new Hono<AuthEnv>()
           },
         },
       });
-      if (!teacherTeam)
+      if (!leaderTeam)
         throw new HTTPException(HTTPStatus.NOT_FOUND, {
           message: "Team not found",
         });
 
-      const users = teacherTeam.teamMembers
+      const users = leaderTeam.teamMembers
         .map(({ user }) => user)
         .sort(
           (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
@@ -55,8 +55,8 @@ export default new Hono<AuthEnv>()
         .from(attendance)
         .where(
           and(
-            eq(attendance.orgid, teacher.orgid),
-            eq(attendance.teamid, teacherTeam.id),
+            eq(attendance.orgid, leader.orgid),
+            eq(attendance.teamid, leaderTeam.id),
             eq(attendance.date, date),
           ),
         );
@@ -66,8 +66,8 @@ export default new Hono<AuthEnv>()
 
       return c.json(
         ok({
-          teamid: teacherTeam.id,
-          teamName: teacherTeam.name,
+          teamid: leaderTeam.id,
+          teamName: leaderTeam.name,
           date,
           users: users.map((user) => ({
             ...user,
