@@ -50,8 +50,7 @@ const app = new Hono<AuthEnv>()
       HTTPStatus.NOT_FOUND,
     ),
   )
-  .onError((c) => {
-    const err = c.error;
+  .onError((err, c) => {
     const isHttp = err instanceof HTTPException;
     const status = isHttp ? err.status : HTTPStatus.INTERNAL_SERVER_ERROR;
     const details: unknown[] | null =

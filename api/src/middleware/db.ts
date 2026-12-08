@@ -1,7 +1,7 @@
 import { relations } from "#db/schema";
 import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
-import { defineMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import type { AuthEnv } from "./auth";
 
 export const createDb = (databaseUrl: string) => {

@@ -1,6 +1,6 @@
 import { HTTPStatus, USER_ROLE, type UserRole } from "#const";
 import { HTTPException } from "hono/http-exception";
-import { defineMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import { jwt, type JwtVariables } from "hono/jwt";
 import type { JWTPayload } from "hono/utils/jwt/types";
 import { z } from "zod";

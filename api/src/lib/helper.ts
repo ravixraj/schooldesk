@@ -141,6 +141,10 @@ export const signToken = (
   );
 };
 
+// Build the public URL for an avatar stored under its R2 object key.
+export const avatarUrl = (c: Context<AuthEnv>, key: string): string =>
+  `${c.env.AVATAR_PUBLIC_URL.replace(/\/$/, "")}/${key}`;
+
 // R2 Validates and uploads a WebP avatar; returns the R2 key and its public URL.
 export const uploadAvatar = async (c: Context<AuthEnv>, file: File) => {
   const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
@@ -160,8 +164,5 @@ export const uploadAvatar = async (c: Context<AuthEnv>, file: File) => {
       cacheControl: "public, max-age=31536000, immutable",
     },
   });
-  return {
-    key,
-    url: `${c.env.AVATAR_PUBLIC_URL.replace(/\/$/, "")}/${key}`,
-  };
+  return { key, url: avatarUrl(c, key) };
 };

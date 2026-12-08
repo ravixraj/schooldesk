@@ -2,6 +2,7 @@ import { USER_ROLE, ok, HTTPStatus, schoolDate } from "#const";
 import { loginSchema } from "#validation";
 import { user } from "#db/schema";
 import {
+  avatarUrl,
   passwordMatch,
   signToken,
   clearSessionCookies,
@@ -240,9 +241,7 @@ export default new Hono<AuthEnv>()
         user: {
           ...userRecord,
           teamMember,
-          avatar: userRecord.avatar
-            ? c.env.AVATAR_PUBLIC_URL + userRecord.avatar
-            : null,
+          avatar: userRecord.avatar ? avatarUrl(c, userRecord.avatar) : null,
         },
         schoolDate: schoolDate(),
       }),

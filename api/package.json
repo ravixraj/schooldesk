@@ -17,14 +17,14 @@
     "@hono/zod-validator": "^0.9.1",
     "@neondatabase/serverless": "^1.2.2",
     "drizzle-orm": "^1.0.0-rc.5-ab785fc",
-    "hono": "5.0.0-rc.1",
+    "hono": "5.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "2.0.0-rc.1",
-    "@hono/cli": "^1.0.0-rc.9",
+    "@cloudflare/vite-plugin": "2.0.0-rc.10",
+    "@hono/cli": "^1.0.0",
     "@types/node": "^26.6.11",
-    "cf": "^1.0.0-rc.7",
+    "cf": "^1.0.0-rc.9",
     "drizzle-kit": "^1.0.0-rc.5-ab785fc",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"
