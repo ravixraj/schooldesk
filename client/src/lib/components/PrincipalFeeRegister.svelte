@@ -9,11 +9,7 @@
     statusStyles,
     type PaymentMethod,
   } from "#lib/status.js";
-  import {
-    feeAcademicYearSchema,
-    schoolDate,
-    updateFeeRecordFormSchema,
-  } from "#lib/validation.js";
+  import { schoolDate, updateFeeRecordFormSchema } from "#lib/validation.js";
   import { handleZodError } from "#lib/handleZodError.js";
   import * as Card from "#lib/components/ui/card/index.js";
   import * as Dialog from "#lib/components/ui/dialog/index.js";
@@ -25,6 +21,7 @@
   import { Input } from "#lib/components/ui/input/index.js";
   import { Spinner } from "#lib/components/ui/spinner/index.js";
   import StatusBadge from "#lib/components/StatusBadge.svelte";
+  import DatePicker from "#lib/components/DatePicker.svelte";
   import IconCash from "@tabler/icons-svelte/icons/cash";
   import IconClipboardList from "@tabler/icons-svelte/icons/clipboard-list";
 
@@ -49,14 +46,24 @@
 
   const today = schoolDate();
   const startYear = Number(today.slice(0, 4));
-  const years = Array.from({ length: 4 }, (_, index) => {
-    const year = startYear - index;
-    return {
-      value: `${year}-04-01`,
-      label: `${year}–${String(year + 1).slice(-2)}`,
-    };
-  });
-  const currentYear = `${Number(today.slice(5, 7)) >= 4 ? startYear : startYear - 1}-04-01`;
+  const calendarYears = Array.from({ length: 4 }, (_, index) =>
+    String(startYear - index),
+  );
+  // Academic year runs April → March, so the month select starts at April.
+  const monthOptions = [
+    { value: "04", label: "April" },
+    { value: "05", label: "May" },
+    { value: "06", label: "June" },
+    { value: "07", label: "July" },
+    { value: "08", label: "August" },
+    { value: "09", label: "September" },
+    { value: "10", label: "October" },
+    { value: "11", label: "November" },
+    { value: "12", label: "December" },
+    { value: "01", label: "January" },
+    { value: "02", label: "February" },
+    { value: "03", label: "March" },
+  ];
   const isPrincipal = $derived(auth.user?.role === "PRINCIPAL");
 
   const money = (amount: number) =>
@@ -72,7 +79,15 @@
       timeZone: "UTC",
     }).format(new Date(`${month}T00:00:00Z`));
 
-  let academicYear = $state(feeAcademicYearSchema.parse(currentYear));
+  let selectedYear = $state(String(today.slice(0, 4)));
+  let selectedMonth = $state(today.slice(5, 7));
+  // The API always receives a first-of-month date and its matching April year.
+  const monthValue = $derived(`${selectedYear}-${selectedMonth}-01`);
+  const academicYear = $derived(
+    Number(selectedMonth) >= 4
+      ? `${selectedYear}-04-01`
+      : `${Number(selectedYear) - 1}-04-01`,
+  );
   let teamid = $state("");
   let status = $state("");
   let teams = $state<{ id: string; name: string }[]>([]);
@@ -84,16 +99,13 @@
   let selected = $state<FeeRow | null>(null);
   let amountText = $state("");
   let paymentMethod = $state<PaymentMethod>("CASH");
-  let paymentAtLocal = $state("");
+  let paymentDate = $state(today);
   let saving = $state(false);
 
   async function load() {
     loading = true;
     loadError = "";
     try {
-      const query = handleZodError(
-        feeAcademicYearSchema.safeParse(academicYear),
-      );
       const [teamResponse, registerResponse] = await Promise.all([
         client.api.team.all.$get(undefined, {
           init: { signal: AbortSignal.timeout(20_000) },
@@ -101,7 +113,8 @@
         client.api.fees.register.$get(
           {
             query: {
-              academicYear: query,
+              academicYear,
+              month: monthValue,
               teamid: teamid || undefined,
               status: status ? (status as FeeRow["status"]) : undefined,
             },
@@ -137,8 +150,14 @@
   });
 
   function changeYear(value: string) {
-    if (!value || value === academicYear) return;
-    academicYear = value;
+    if (!value || value === selectedYear) return;
+    selectedYear = value;
+    void load();
+  }
+
+  function changeMonth(value: string) {
+    if (!value || value === selectedMonth) return;
+    selectedMonth = value;
     void load();
   }
 
@@ -160,7 +179,7 @@
     selected = row;
     amountText = (row.dueAmount / 100).toFixed(2);
     paymentMethod = "CASH";
-    paymentAtLocal = new Date().toISOString().slice(0, 16);
+    paymentDate = today;
   }
 
   async function savePayment() {
@@ -171,9 +190,8 @@
         updateFeeRecordFormSchema.safeParse({
           paidAmount: Math.round(Number(amountText) * 100),
           paymentMethod,
-          paymentAt: paymentAtLocal
-            ? new Date(paymentAtLocal).toISOString()
-            : undefined,
+          // Noon UTC keeps the selected calendar date stable across zones.
+          paymentAt: new Date(`${paymentDate}T12:00:00Z`).toISOString(),
         }),
       );
       const response = await client.api.fees.register[":studentFeeId"].$patch(
@@ -222,26 +240,46 @@
   </Card.Header>
 
   <Card.Content class="gap-4 px-4 sm:px-6">
-    <div class="grid gap-2 sm:grid-cols-4">
+    <div class="grid gap-2 sm:grid-cols-3 lg:grid-cols-5">
       <Select.Root
         type="single"
-        value={academicYear}
+        value={selectedYear}
         onValueChange={changeYear}
       >
         <Select.Trigger
           id="register-year"
           class="min-h-11 w-full"
-          aria-label="Academic year"
+          aria-label="Year"
         >
-          {years.find((year) => year.value === academicYear)?.label ??
-            academicYear}
+          {selectedYear}
         </Select.Trigger>
         <Select.Content>
           <Select.Group>
-            {#each years as year (year.value)}
-              <Select.Item value={year.value} label={year.label}
-                >{year.label}</Select.Item
-              >
+            {#each calendarYears as year (year)}
+              <Select.Item value={year} label={year}>{year}</Select.Item>
+            {/each}
+          </Select.Group>
+        </Select.Content>
+      </Select.Root>
+      <Select.Root
+        type="single"
+        value={selectedMonth}
+        onValueChange={changeMonth}
+      >
+        <Select.Trigger
+          id="register-month"
+          class="min-h-11 w-full"
+          aria-label="Month"
+        >
+          {monthOptions.find((option) => option.value === selectedMonth)
+            ?.label ?? "Month"}
+        </Select.Trigger>
+        <Select.Content>
+          <Select.Group>
+            {#each monthOptions as option (option.value)}
+              <Select.Item value={option.value} label={option.label}>
+                {option.label}
+              </Select.Item>
             {/each}
           </Select.Group>
         </Select.Content>
@@ -498,11 +536,13 @@
         </Select.Root>
       </Field.Field>
       <Field.Field>
-        <Field.Label for="register-time">Payment time</Field.Label>
-        <Input
-          id="register-time"
-          type="datetime-local"
-          bind:value={paymentAtLocal}
+        <Field.Label for="payment-date">Payment date</Field.Label>
+        <DatePicker
+          id="payment-date"
+          label="Payment date"
+          value={paymentDate}
+          max={today}
+          onchange={(start) => (paymentDate = start)}
         />
       </Field.Field>
       <Dialog.Footer>

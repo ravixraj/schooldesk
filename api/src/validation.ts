@@ -278,23 +278,37 @@ const feeAcademicYearSchema = dateSchema.refine(
   "Academic year must start on 1 April",
 );
 
-export const feeRegisterQuerySchema = z.object({
-  academicYear: feeAcademicYearSchema,
-  teamid: uuidSchema("Invalid class-section id").optional(),
-  userid: uuidSchema("Invalid student id").optional(),
-  status: z.enum(FEE_STATUSES, "Invalid fee status").optional(),
-  limit: z.coerce
-    .number("Limit must be a number")
-    .int("Limit must be an integer")
-    .min(1, "Limit must be at least 1")
-    .max(200, "Limit must be at most 200")
-    .default(50),
-  offset: z.coerce
-    .number("Offset must be a number")
-    .int("Offset must be an integer")
-    .min(0, "Offset must be 0 or greater")
-    .default(0),
-});
+export const feeRegisterQuerySchema = z
+  .object({
+    academicYear: feeAcademicYearSchema,
+    // Always the first day of the selected month, e.g. 2027-04-01.
+    month: dateSchema
+      .refine((date) => date.slice(8) === "01", {
+        error: "Month must be the first day of the month",
+      })
+      .optional(),
+    teamid: uuidSchema("Invalid class-section id").optional(),
+    userid: uuidSchema("Invalid student id").optional(),
+    status: z.enum(FEE_STATUSES, "Invalid fee status").optional(),
+    limit: z.coerce
+      .number("Limit must be a number")
+      .int("Limit must be an integer")
+      .min(1, "Limit must be at least 1")
+      .max(200, "Limit must be at most 200")
+      .default(50),
+    offset: z.coerce
+      .number("Offset must be a number")
+      .int("Offset must be an integer")
+      .min(0, "Offset must be 0 or greater")
+      .default(0),
+  })
+  .refine(
+    ({ academicYear, month }) =>
+      !month ||
+      (month >= academicYear &&
+        month < `${Number(academicYear.slice(0, 4)) + 1}-04-01`),
+    { error: "Month must fall within the academic year", path: ["month"] },
+  );
 
 export const feeRecordParamSchema = z.object({
   studentFeeId: uuidSchema("Invalid monthly fee id"),

@@ -97,7 +97,7 @@ export default new Hono<AuthEnv>()
     zValidator("query", feeRegisterQuerySchema),
     async (c) => {
       const db = c.get("db");
-      const { academicYear, teamid, userid, status, limit, offset } =
+      const { academicYear, month, teamid, userid, status, limit, offset } =
         c.req.valid("query");
       const orgid = await requireOrgId(db, c.get("user").userid, STAFF_ROLES);
 
@@ -105,6 +105,7 @@ export default new Hono<AuthEnv>()
         eq(studentFee.orgid, orgid),
         eq(studentFee.academicYear, academicYear),
       ];
+      if (month) conditions.push(eq(studentFee.month, month));
       if (teamid) conditions.push(eq(studentFee.teamid, teamid));
       if (userid) conditions.push(eq(studentFee.userid, userid));
       if (status) conditions.push(eq(studentFee.status, status));
@@ -155,6 +156,7 @@ export default new Hono<AuthEnv>()
       return c.json(
         ok({
           academicYear,
+          month: month ?? null,
           totals: totals[0] ?? { payable: 0, paid: 0, outstanding: 0 },
           records: rows.map((row) => ({
             ...row,
