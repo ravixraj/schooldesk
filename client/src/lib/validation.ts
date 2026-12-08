@@ -224,3 +224,24 @@ export const leaveQuerySchema = z.object({
     .min(0, "Offset must be 0 or greater")
     .default(0),
 });
+
+// Fee register schemas
+
+const feeDateSchema = z.iso.date("Date must be a valid YYYY-MM-DD date");
+
+export const feeAcademicYearSchema = feeDateSchema.refine(
+  (date) => date.slice(5) === "04-01",
+  "Academic year must start on 1 April",
+);
+
+export const updateFeeRecordFormSchema = z.object({
+  paidAmount: z
+    .number("Enter a valid paid amount")
+    .int("Amount must be a whole number of paise")
+    .min(0, "Paid amount cannot be negative"),
+  paymentAt: z.iso.datetime().optional(),
+  paymentMethod: z.enum(
+    ["CASH", "UPI", "BANK", "CHEQUE"],
+    "Invalid payment method",
+  ),
+});

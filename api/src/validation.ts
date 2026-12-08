@@ -2,8 +2,10 @@ import { z } from "zod";
 import {
   ATTENDANCE_STATUSES,
   BG,
+  FEE_STATUSES,
   GENDER,
   LEAVE_STATUSES,
+  PAYMENT_METHODS,
   USER_ROLE,
   schoolDate,
 } from "#const";
@@ -267,4 +269,42 @@ export const reviewLeaveSchema = z.object({
     [LEAVE_STATUSES.APPROVED, LEAVE_STATUSES.REJECTED],
     "Status must be APPROVED or REJECTED",
   ),
+});
+
+// Fee register schemas
+
+const feeAcademicYearSchema = dateSchema.refine(
+  (date) => date.slice(5) === "04-01",
+  "Academic year must start on 1 April",
+);
+
+export const feeRegisterQuerySchema = z.object({
+  academicYear: feeAcademicYearSchema,
+  teamid: uuidSchema("Invalid class-section id").optional(),
+  userid: uuidSchema("Invalid student id").optional(),
+  status: z.enum(FEE_STATUSES, "Invalid fee status").optional(),
+  limit: z.coerce
+    .number("Limit must be a number")
+    .int("Limit must be an integer")
+    .min(1, "Limit must be at least 1")
+    .max(200, "Limit must be at most 200")
+    .default(50),
+  offset: z.coerce
+    .number("Offset must be a number")
+    .int("Offset must be an integer")
+    .min(0, "Offset must be 0 or greater")
+    .default(0),
+});
+
+export const feeRecordParamSchema = z.object({
+  studentFeeId: uuidSchema("Invalid monthly fee id"),
+});
+
+export const updateFeeRecordSchema = z.object({
+  paidAmount: z
+    .number("Paid amount must be a number")
+    .int("Paid amount must be a whole number of paise")
+    .min(0, "Paid amount cannot be negative"),
+  paymentAt: z.iso.datetime("Invalid payment time").optional(),
+  paymentMethod: z.enum(PAYMENT_METHODS, "Invalid payment method").optional(),
 });

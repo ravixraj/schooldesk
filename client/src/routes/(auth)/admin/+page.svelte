@@ -200,7 +200,8 @@
           orgid: feeOrgId,
           teamid: feeTeamId,
           academicYear: feeAcademicYear,
-          monthlyAmount: Number(feeMonthlyAmount),
+          // The form is in rupees; the database stores integer paise.
+          monthlyAmount: Math.round(Number(feeMonthlyAmount) * 100),
         }),
       );
       const response = await client.api.admin.team.fee.$post(
@@ -522,8 +523,8 @@
         id="fee-amount"
         type="number"
         min="0"
-        max="10000000"
-        step="1"
+        max="100000"
+        step="0.01"
         bind:value={feeMonthlyAmount}
         required
       /></Field.Field

@@ -22,7 +22,6 @@ import {
   unique,
   foreignKey,
   integer,
-  jsonb,
 } from "drizzle-orm/pg-core";
 
 export const userRoleEnum = pgEnum("user_role", USER_ROLE);
@@ -235,12 +234,6 @@ export const teamFee = pgTable(
   ],
 );
 
-export type FeeAllocation = {
-  studentFeeId: string;
-  month: string;
-  allocatedAmount: number;
-};
-
 export const studentFee = pgTable(
   "student_fee",
   {
@@ -255,6 +248,10 @@ export const studentFee = pgTable(
     amount: integer("amount").notNull(),
     paidAmount: integer("paid_amount").notNull().default(0),
     status: feeStatusEnum("status").notNull().default("UNPAID"),
+    // Set together with paidAmount when the principal accepts cash at school.
+    paymentMethod: paymentMethodEnum("payment_method"),
+    paymentAt: timestamp("payment_at"),
+    receivedBy: uuid("received_by"),
     ...timestamps,
   },
   (t) => [
@@ -314,48 +311,9 @@ export const studentFee = pgTable(
       columns: [t.orgid, t.teamid, t.academicYear],
       foreignColumns: [teamFee.orgid, teamFee.teamid, teamFee.academicYear],
     }).onDelete("restrict"),
-  ],
-);
-
-// A receipt plus its immutable month-wise allocation breakdown, so the exact
-// receipt can be reprinted later. Create rows through create_fee_payment().
-export const feePayment = pgTable(
-  "fee_payment",
-  {
-    id: uuid("id")
-      .default(sql`uuidv7()`)
-      .primaryKey(),
-    orgid: uuid("orgid").notNull(),
-    userid: uuid("userid").notNull(),
-    receiptNo: text("receipt_no").notNull(),
-    amount: integer("amount").notNull(),
-    paymentDate: date("payment_date").notNull(),
-    paymentMethod: paymentMethodEnum("payment_method").notNull(),
-    receivedBy: uuid("received_by").notNull(),
-    allocations: jsonb("allocations").$type<FeeAllocation[]>().notNull(),
-    transactionId: text("transaction_id"),
-    note: text("note"),
-    ...timestamps,
-  },
-  (t) => [
-    unique("fee_payment_org_receipt_unique").on(t.orgid, t.receiptNo),
-    // Per-student receipt lists and school-wide date-range lists.
-    index("fee_payment_org_user_date_idx").on(t.orgid, t.userid, t.paymentDate),
-    index("fee_payment_org_date_idx").on(t.orgid, t.paymentDate),
-    check("fee_payment_amount_check", sql`${t.amount} > 0`),
-    // Deeper allocation rules live in a trigger: PostgreSQL CHECK expressions
-    // cannot contain subqueries over the JSONB array.
-    check(
-      "fee_payment_allocations_array_check",
-      sql`jsonb_typeof(${t.allocations}) = 'array'`,
-    ),
+    // The staff member who accepted the money must belong to the same school.
     foreignKey({
-      name: "fee_payment_org_user_fk",
-      columns: [t.orgid, t.userid],
-      foreignColumns: [user.orgid, user.id],
-    }).onDelete("restrict"),
-    foreignKey({
-      name: "fee_payment_org_receiver_fk",
+      name: "student_fee_org_receiver_fk",
       columns: [t.orgid, t.receivedBy],
       foreignColumns: [user.orgid, user.id],
     }).onDelete("restrict"),
@@ -372,7 +330,6 @@ export const relations = defineRelations(
     leave,
     teamFee,
     studentFee,
-    feePayment,
   },
   (r) => ({
     user: {
@@ -395,8 +352,7 @@ export const relations = defineRelations(
       }),
       leaveRequests: r.many.leave(),
       studentFees: r.many.studentFee({ alias: "student_fee_student" }),
-      studentPayments: r.many.feePayment({ alias: "fee_payment_student" }),
-      collectedPayments: r.many.feePayment({ alias: "fee_payment_collector" }),
+      collectedFees: r.many.studentFee({ alias: "student_fee_receiver" }),
     },
     org: {
       users: r.many.user(),
@@ -404,7 +360,6 @@ export const relations = defineRelations(
       leaves: r.many.leave(),
       teamFees: r.many.teamFee(),
       studentFees: r.many.studentFee(),
-      feePayments: r.many.feePayment(),
     },
     team: {
       org: r.one.org({
@@ -511,24 +466,11 @@ export const relations = defineRelations(
         to: [r.teamFee.orgid, r.teamFee.teamid, r.teamFee.academicYear],
         optional: false,
       }),
-    },
-    feePayment: {
-      student: r.one.user({
-        from: r.feePayment.userid,
+      receivedByUser: r.one.user({
+        from: r.studentFee.receivedBy,
         to: r.user.id,
-        alias: "fee_payment_student",
-        optional: false,
-      }),
-      collector: r.one.user({
-        from: r.feePayment.receivedBy,
-        to: r.user.id,
-        alias: "fee_payment_collector",
-        optional: false,
-      }),
-      org: r.one.org({
-        from: r.feePayment.orgid,
-        to: r.org.id,
-        optional: false,
+        alias: "student_fee_receiver",
+        optional: true,
       }),
     },
   }),
