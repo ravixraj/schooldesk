@@ -17,9 +17,7 @@ export default defineConfig({
         simple: { limit: 5, period: 60 },
       }),
       BUCKET: bindings.r2({ name: "useravatar" }),
-      AVATAR_PUBLIC_URL: bindings.text(
-        "https://pub-af563645b2cd4a4f88b7a9b53e81765a.r2.dev",
-      ),
+      AVATAR_PUBLIC_URL: bindings.text("https://cdn.raviraj.xyz"),
     },
     // observability: {
     //   enabled: true,
