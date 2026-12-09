@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onMount, type Snippet } from "svelte";
   import IconUsersGroup from "@tabler/icons-svelte/icons/users-group";
-  import IconUsers from "@tabler/icons-svelte/icons/users";
   import IconSchool from "@tabler/icons-svelte/icons/school";
   import IconBuildingCommunity from "@tabler/icons-svelte/icons/building-community";
   import IconCalendarCheck from "@tabler/icons-svelte/icons/calendar-check";
@@ -19,12 +18,6 @@
     type AppStatus,
     type AttendanceStatus,
   } from "#lib/status.js";
-
-  type Detail = {
-    label: string;
-    value: string;
-    icon: typeof IconSchool;
-  };
 
   type StudentData = {
     present: number;
@@ -54,7 +47,10 @@
   let studentFees = $state<FeeRow[]>([]);
   let teacherData = $state<TeacherData | null>(null);
   let adminData = $state<{ schools: number; users: number } | null>(null);
-  let principalData = $state<{ classes: number } | null>(null);
+  let principalData = $state<{
+    students: number;
+    staff: number;
+  } | null>(null);
   let loading = $state(true);
   let errorMessage = $state("");
 
@@ -71,34 +67,6 @@
     }).format(new Date(`${today}T00:00:00Z`)),
   );
   const firstName = $derived(auth.user?.name.trim().split(/\s+/)[0] ?? "there");
-  const schoolName = $derived(auth.user?.org?.name?.trim() ?? "");
-  const classNames = $derived.by(() => {
-    const names = [
-      role === "STUDENT" ? auth.user?.teamMember?.team?.name : undefined,
-      ...(auth.user?.ledTeams ?? []).map((team) => team.name),
-    ];
-    return [
-      ...new Set(
-        names
-          .map((name) => name?.trim())
-          .filter((name): name is string => !!name),
-      ),
-    ].join(", ");
-  });
-  const details = $derived.by((): Detail[] => {
-    const rows: Detail[] = [];
-    if (schoolName) {
-      rows.push({ label: "School", value: schoolName, icon: IconSchool });
-    }
-    if (classNames) {
-      rows.push({
-        label: role === "TEACHER" ? "Class Teacher" : "Class",
-        value: classNames,
-        icon: IconUsers,
-      });
-    }
-    return rows;
-  });
   const percent = $derived(
     studentData && studentData.total > 0
       ? Math.round((studentData.present / studentData.total) * 100)
@@ -211,7 +179,7 @@
                 : "pending",
         };
       } else if (role === "PRINCIPAL") {
-        const response = await client.api.team.all.$get(undefined, {
+        const response = await client.api.auth.school.$get(undefined, {
           init: { signal: AbortSignal.timeout(20_000) },
         });
         const result = await response.json();
@@ -219,7 +187,10 @@
           if (response.status === 401) auth.clearUser();
           throw new Error(result.message || "Unable to load your school");
         }
-        principalData = { classes: result.data.teams.length };
+        principalData = {
+          students: result.data.studentCount,
+          staff: result.data.staffCount,
+        };
       } else {
         const response = await client.api.admin.info.$get(undefined, {
           init: { signal: AbortSignal.timeout(20_000) },
@@ -318,38 +289,6 @@
       </Card.Title>
       <Card.Description>{dateLabel}</Card.Description>
     </Card.Header>
-
-    {#if details.length}
-      <Card.Content class="px-4 sm:px-6">
-        <dl class="grid gap-4 sm:grid-cols-2">
-          {#each details as detail (detail.label)}
-            {@const DetailIcon = detail.icon}
-            <div
-              class="flex min-w-0 items-center gap-3 rounded-lg border bg-muted/20 p-4"
-            >
-              <div
-                class="flex size-10 shrink-0 items-center justify-center rounded-md bg-background text-primary ring-1 ring-border/70"
-                aria-hidden="true"
-              >
-                <DetailIcon class="size-4.5" />
-              </div>
-              <div class="min-w-0 flex-1">
-                <dt
-                  class="text-xs font-medium uppercase tracking-wide text-muted-foreground"
-                >
-                  {detail.label}
-                </dt>
-                <dd
-                  class="mt-0.5 min-w-0 text-sm font-medium leading-normal wrap-anywhere"
-                >
-                  {detail.value}
-                </dd>
-              </div>
-            </div>
-          {/each}
-        </dl>
-      </Card.Content>
-    {/if}
   </Card.Root>
 
   {#if loading}
@@ -381,7 +320,6 @@
           />
           My attendance
         </Card.Title>
-        <Card.Description>Your attendance at a glance</Card.Description>
       </Card.Header>
       <Card.Content class="gap-4 px-4 sm:px-6">
         {@render attendanceStatusRow(
@@ -438,9 +376,6 @@
               Fee {money(currentFee?.amount ?? 0)} · Paid {money(
                 currentFee?.paidAmount ?? 0,
               )}
-              {#if currentFee?.teamName}
-                · {currentFee.teamName}
-              {/if}
             </p>
           </div>
           <div class="text-right">
@@ -535,16 +470,19 @@
           <IconSchool class="size-4 text-primary/70" aria-hidden="true" />
           School overview
         </Card.Title>
-        <Card.Description>
-          You school class, students, and more
-        </Card.Description>
+        <Card.Description>Students and staff in your school</Card.Description>
       </Card.Header>
       <Card.Content class="gap-4 px-4 sm:px-6">
         <div class="grid grid-cols-2 gap-2 sm:gap-3">
           {@render statTile(
-            principalData?.classes ?? 0,
-            "Classes",
+            principalData?.students ?? 0,
+            "Students",
             "border-primary/20 bg-primary/5 text-primary",
+          )}
+          {@render statTile(
+            principalData?.staff ?? 0,
+            "Staff",
+            "border-border bg-muted/20 text-foreground",
           )}
         </div>
       </Card.Content>
@@ -576,5 +514,27 @@
         </div>
       </Card.Content>
     </Card.Root>
+  {/if}
+
+  {#if role === "ADMIN"}
+    {#await import("./Admin.svelte")}
+      <div
+        class="flex justify-center py-4"
+        role="status"
+        aria-label="Loading admin workspace"
+      >
+        <Spinner
+          class="size-6 text-primary"
+          role="presentation"
+          aria-hidden="true"
+        />
+      </div>
+    {:then { default: Admin }}
+      <Admin />
+    {:catch}
+      <p role="alert" class="text-sm text-destructive">
+        Unable to load the admin workspace.
+      </p>
+    {/await}
   {/if}
 </main>

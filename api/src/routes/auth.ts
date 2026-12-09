@@ -1,6 +1,6 @@
-import { USER_ROLE, ok, HTTPStatus, schoolDate } from "#const";
+import { USER_ROLE, ok, HTTPStatus, schoolDate, type UserRole } from "#const";
 import { loginSchema } from "#validation";
-import { user } from "#db/schema";
+import { user, team } from "#db/schema";
 import {
   avatarUrl,
   passwordMatch,
@@ -9,10 +9,15 @@ import {
   setSessionCookies,
 } from "#lib/helper";
 import { zValidator } from "#middleware/zValidator";
-import { authMw, authUserSchema, type AuthEnv } from "#middleware/auth";
+import {
+  authMw,
+  authUserSchema,
+  verifyPermission,
+  type AuthEnv,
+} from "#middleware/auth";
 import { bodyLimitMw } from "#middleware/bodyLimit";
 import { getCookie } from "hono/cookie";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { verify } from "hono/jwt";
@@ -205,22 +210,22 @@ export default new Hono<AuthEnv>()
         ...(role === USER_ROLE.PRINCIPAL
           ? {}
           : {
-              teamMember: {
-                columns: { userid: true },
-                with: {
-                  team: {
-                    columns: { id: true, name: true },
-                  },
+            teamMember: {
+              columns: { userid: true },
+              with: {
+                team: {
+                  columns: { id: true, name: true },
                 },
               },
-            }),
+            },
+          }),
         // Only teachers can lead classes.
         ...(role === USER_ROLE.TEACHER
           ? {
-              ledTeams: {
-                columns: { id: true, name: true },
-              },
-            }
+            ledTeams: {
+              columns: { id: true, name: true },
+            },
+          }
           : {}),
       },
     });
@@ -247,4 +252,27 @@ export default new Hono<AuthEnv>()
       }),
       HTTPStatus.OK,
     );
+  })
+  .get("/school", authMw, verifyPermission(USER_ROLE.PRINCIPAL), async (c) => {
+    const db = c.get("db");
+    const { orgid } = c.get("user");
+    if (!orgid) {
+      throw new HTTPException(HTTPStatus.FORBIDDEN, {
+        message: "Principal must belong to a school",
+      });
+    }
+
+    const countByRole = async (role: UserRole) => {
+      const [row] = await db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(user)
+        .where(and(eq(user.orgid, orgid), eq(user.role, role)));
+      return row?.count ?? 0;
+    };
+    const [studentCount, staffCount] = await Promise.all([
+      countByRole(USER_ROLE.STUDENT),
+      countByRole(USER_ROLE.TEACHER),
+    ]);
+
+    return c.json(ok({ studentCount, staffCount }), HTTPStatus.OK);
   });

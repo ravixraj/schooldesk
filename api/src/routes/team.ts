@@ -77,23 +77,19 @@ export default new Hono<AuthEnv>()
         HTTPStatus.OK,
       );
     },
-  )
-  .get("/all", verifyPermission(USER_ROLE.PRINCIPAL), async (c) => {
+  ).get("/all", verifyPermission(USER_ROLE.PRINCIPAL), async (c) => {
     const db = c.get("db");
-    const principal = await db.query.user.findFirst({
-      where: { id: c.get("user").userid, role: USER_ROLE.PRINCIPAL },
-      columns: { orgid: true },
-    });
-    if (!principal?.orgid) {
+    const { orgid } = c.get("user");
+
+    if (!orgid)
       throw new HTTPException(HTTPStatus.FORBIDDEN, {
         message: "No school assigned to your account",
       });
-    }
 
     const teams = await db
       .select({ id: team.id, name: team.name })
       .from(team)
-      .where(eq(team.orgid, principal.orgid))
+      .where(eq(team.orgid, orgid))
       .orderBy(team.name, team.id);
 
     return c.json(ok({ teams }), HTTPStatus.OK);

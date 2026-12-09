@@ -446,11 +446,6 @@
   }
 </script>
 
-<svelte:head>
-  <title>Admin</title>
-  <meta name="description" content="Manage users and teams." />
-</svelte:head>
-
 {#snippet adminDialog(
   Icon: typeof IconBuildingCommunity,
   key: keyof typeof open,
@@ -936,9 +931,7 @@
   </form>
 {/snippet}
 
-<main
-  class="mx-auto flex min-h-dvh w-full max-w-7xl flex-col gap-8 px-4 py-7 sm:px-6 sm:py-10 lg:px-8"
->
+<section class="w-full">
   <Card.Root>
     <Card.Header>
       <Card.Title class="flex items-center gap-2">
@@ -1010,7 +1003,7 @@
       )}
     </Card.Content>
   </Card.Root>
-</main>
+</section>
 
 <Dialog.Root bind:open={confirmOpen}>
   <Dialog.Content>

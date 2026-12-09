@@ -14,7 +14,6 @@
     IconHome,
     IconCalendarCheck,
     IconCalendarMinus,
-    IconSchool,
     IconClipboardList,
     IconReceipt,
   } from "@tabler/icons-svelte";
@@ -33,9 +32,6 @@
 
     const user = auth.user;
     if (!user) return resolve("/");
-    if (path === "/admin" && user.role !== "ADMIN") {
-      return resolve("/(auth)/profile");
-    }
     return null;
   }
 
@@ -171,14 +167,6 @@
                   "Fees",
                   IconReceipt,
                   pathname === "/fees",
-                )}
-              {/if}
-              {#if auth.user.role === "ADMIN"}
-                {@render dockLink(
-                  resolve("/(auth)/admin"),
-                  "Admin workspace",
-                  IconSchool,
-                  pathname === "/admin",
                 )}
               {/if}
               {@render dockLink(
