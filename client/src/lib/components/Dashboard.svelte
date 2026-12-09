@@ -5,6 +5,7 @@
   import IconSchool from "@tabler/icons-svelte/icons/school";
   import IconBuildingCommunity from "@tabler/icons-svelte/icons/building-community";
   import IconCalendarCheck from "@tabler/icons-svelte/icons/calendar-check";
+  import IconCash from "@tabler/icons-svelte/icons/cash";
   import { client } from "#lib/api.js";
   import { auth } from "#lib/stores/auth.svelte.js";
   import { schoolDate } from "#lib/validation.js";
@@ -32,6 +33,15 @@
     total: number;
     todayStatus: AttendanceStatus | null;
   };
+  type FeeRow = {
+    id: string;
+    academicYear: string;
+    month: string;
+    amount: number;
+    paidAmount: number;
+    status: "UNPAID" | "PARTIAL" | "PAID";
+    teamName: string | null;
+  };
   type TeacherData = {
     total: number;
     present: number;
@@ -41,6 +51,7 @@
   };
 
   let studentData = $state<StudentData | null>(null);
+  let studentFees = $state<FeeRow[]>([]);
   let teacherData = $state<TeacherData | null>(null);
   let adminData = $state<{ schools: number; users: number } | null>(null);
   let principalData = $state<{ classes: number } | null>(null);
@@ -94,6 +105,32 @@
       : 0,
   );
 
+  // Fees are paise integers; display them as rupees.
+  const money = (paise: number) =>
+    new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 2,
+    }).format(paise / 100);
+  const monthLabel = (month: string) =>
+    new Intl.DateTimeFormat("en-IN", {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(`${month}T00:00:00Z`));
+  const currentMonth = $derived(`${today.slice(0, 7)}-01`);
+  const currentFee = $derived(
+    studentFees.find((fee) => fee.month === currentMonth) ?? null,
+  );
+  const previousDues = $derived(
+    studentFees.filter(
+      (fee) => fee.month < currentMonth && fee.amount - fee.paidAmount > 0,
+    ),
+  );
+  const previousDueTotal = $derived(
+    previousDues.reduce((sum, fee) => sum + (fee.amount - fee.paidAmount), 0),
+  );
+
   const indiaHour = Number(
     new Intl.DateTimeFormat("en-GB", {
       timeZone: "Asia/Kolkata",
@@ -115,14 +152,24 @@
     errorMessage = "";
     try {
       if (role === "STUDENT") {
-        const response = await client.api.attendance.me.$get(
-          { query: { summary: "true", limit: "1" } },
-          { init: { signal: AbortSignal.timeout(20_000) } },
-        );
-        const result = await response.json();
+        const [attendanceResponse, feeResponse] = await Promise.all([
+          client.api.attendance.me.$get(
+            { query: { summary: "true", limit: "1" } },
+            { init: { signal: AbortSignal.timeout(20_000) } },
+          ),
+          client.api.fees.me.$get(undefined, {
+            init: { signal: AbortSignal.timeout(20_000) },
+          }),
+        ]);
+        const result = await attendanceResponse.json();
         if (!result.success) {
-          if (response.status === 401) auth.clearUser();
+          if (attendanceResponse.status === 401) auth.clearUser();
           throw new Error(result.message || "Unable to load your attendance");
+        }
+        const feeResult = await feeResponse.json();
+        if (!feeResult.success) {
+          if (feeResponse.status === 401) auth.clearUser();
+          throw new Error(feeResult.message || "Unable to load your fees");
         }
         const summary = result.data.summary;
         const latest = result.data.records[0];
@@ -133,6 +180,7 @@
           total: summary?.total ?? 0,
           todayStatus: latest?.date === today ? latest.status : null,
         };
+        studentFees = feeResult.data.fees;
       } else if (role === "TEACHER") {
         const response = await client.api.team.member.$get(
           { query: { date: today } },
@@ -362,6 +410,84 @@
             statusStyles.LEAVE,
           )}
         </div>
+      </Card.Content>
+    </Card.Root>
+
+    <Card.Root>
+      <Card.Header class="gap-1 px-4 sm:px-6">
+        <Card.Title class="flex items-center gap-2">
+          <IconCash class="size-4 text-primary/70" aria-hidden="true" />
+          My fees
+        </Card.Title>
+        <Card.Description>
+          {monthLabel(currentMonth)} fee status and pending dues.
+        </Card.Description>
+      </Card.Header>
+      <Card.Content class="gap-3 px-4 sm:px-6">
+        <div
+          class="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/20 p-4"
+        >
+          <div class="min-w-0 space-y-1">
+            <p
+              class="text-xs font-medium uppercase tracking-wide text-muted-foreground"
+            >
+              This month
+            </p>
+            <p class="text-lg font-semibold">{monthLabel(currentMonth)}</p>
+            <p class="text-sm text-muted-foreground">
+              Fee {money(currentFee?.amount ?? 0)} · Paid {money(
+                currentFee?.paidAmount ?? 0,
+              )}
+              {#if currentFee?.teamName}
+                · {currentFee.teamName}
+              {/if}
+            </p>
+          </div>
+          <div class="text-right">
+            {#if currentFee}
+              <Badge variant="outline" class={statusStyles[currentFee.status]}>
+                {statusLabels[currentFee.status]}
+              </Badge>
+            {:else}
+              <Badge variant="secondary">Not generated</Badge>
+            {/if}
+            <p class="mt-1 text-sm font-semibold tabular-nums">
+              Due {money(
+                currentFee ? currentFee.amount - currentFee.paidAmount : 0,
+              )}
+            </p>
+          </div>
+        </div>
+
+        {#if previousDues.length}
+          <div class="space-y-2 rounded-lg border p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-sm font-medium">Previous months due</p>
+              <p class="text-sm font-semibold tabular-nums text-destructive">
+                {money(previousDueTotal)}
+              </p>
+            </div>
+            <ul class="divide-y">
+              {#each previousDues.slice(-3) as fee (fee.id)}
+                <li
+                  class="flex items-center justify-between gap-3 py-2 text-sm"
+                >
+                  <span>{monthLabel(fee.month)}</span>
+                  <span class="flex items-center gap-2 tabular-nums">
+                    {money(fee.amount - fee.paidAmount)}
+                    <Badge variant="outline" class={statusStyles[fee.status]}>
+                      {statusLabels[fee.status]}
+                    </Badge>
+                  </span>
+                </li>
+              {/each}
+            </ul>
+          </div>
+        {/if}
+
+        <Button variant="outline" class="min-h-11" href="/fees">
+          View Fee Details
+        </Button>
       </Card.Content>
     </Card.Root>
   {:else if role === "TEACHER"}
