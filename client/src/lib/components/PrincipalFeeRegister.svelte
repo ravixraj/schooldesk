@@ -226,8 +226,8 @@
       School fees register
     </Card.Title>
     <Card.Description>
-      Each row is one student and one month. Record cash received at school in
-      the register; receipts are issued on paper slips.
+      One row per student per month, record cash received here, give paper
+      receipts.
     </Card.Description>
   </Card.Header>
 
