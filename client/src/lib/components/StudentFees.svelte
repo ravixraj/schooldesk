@@ -8,6 +8,7 @@
   import * as Empty from "#lib/components/ui/empty/index.js";
   import { Spinner } from "#lib/components/ui/spinner/index.js";
   import StatusBadge from "#lib/components/StatusBadge.svelte";
+  import StatTile from "#lib/components/StatTile.svelte";
   import { statusStyles } from "#lib/status.js";
   import IconUsersGroup from "@tabler/icons-svelte/icons/users-group";
   import IconCalendar from "@tabler/icons-svelte/icons/calendar";
@@ -67,15 +68,6 @@
     }
   });
 </script>
-
-{#snippet feeDetailCard(label: string, value: string, style: string)}
-  <div class={["rounded-lg border py-3 text-center sm:py-4", style]}>
-    <div class="text-2xl leading-tight font-semibold tabular-nums sm:text-3xl">
-      {value}
-    </div>
-    <div class="mt-0.5 text-xs font-medium sm:text-sm">{label}</div>
-  </div>
-{/snippet}
 
 {#if loading}
   <div
@@ -166,16 +158,16 @@
         </Card.Header>
         <Card.Content class="px-4 sm:px-6">
           <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
-            {@render feeDetailCard(
-              "Total paid",
-              money(paid),
-              statusStyles.PAID,
-            )}
-            {@render feeDetailCard(
-              "Total outstanding",
-              money(outstanding),
-              statusStyles.UNPAID,
-            )}
+            <StatTile
+              value={money(paid)}
+              label="Total paid"
+              style={statusStyles.PAID}
+            />
+            <StatTile
+              value={money(outstanding)}
+              label="Total outstanding"
+              style={statusStyles.UNPAID}
+            />
           </div>
         </Card.Content>
         <Card.Content class="p-0">

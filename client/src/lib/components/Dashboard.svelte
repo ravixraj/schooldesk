@@ -12,6 +12,7 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import * as Card from "#lib/components/ui/card/index.js";
   import { Spinner } from "#lib/components/ui/spinner/index.js";
+  import StatTile from "#lib/components/StatTile.svelte";
   import {
     statusLabels,
     statusStyles,
@@ -220,16 +221,6 @@
   });
 </script>
 
-<!-- Same summary tile used on the attendance pages. -->
-{#snippet statTile(value: string | number, label: string, style: string)}
-  <div class={["rounded-lg border py-3 text-center sm:py-4", style]}>
-    <div class="text-2xl leading-tight font-semibold tabular-nums sm:text-3xl">
-      {value}
-    </div>
-    <div class="mt-0.5 text-xs font-medium sm:text-sm">{label}</div>
-  </div>
-{/snippet}
-
 <!-- Same Badge treatment as StatusBadge, used for submission/today status. -->
 {#snippet stateBadge(label: string, status: AppStatus | null)}
   {#if status}
@@ -312,41 +303,32 @@
     </div>
   {:else if role === "STUDENT"}
     <Card.Root>
-      <Card.Header class="gap-1 px-4 sm:px-6">
-        <Card.Title class="flex items-center gap-2">
-          <IconCalendarCheck
-            class="size-4 text-primary/70"
-            aria-hidden="true"
-          />
-          My attendance
-        </Card.Title>
-      </Card.Header>
       <Card.Content class="gap-4 px-4 sm:px-6">
         {@render attendanceStatusRow(
           "Today's attendance",
           studentAttendanceStatus,
         )}
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-          {@render statTile(
-            `${percent}%`,
-            "Attendance percentage",
-            "border-primary/20 bg-primary/5 text-primary",
-          )}
-          {@render statTile(
-            studentData?.present ?? 0,
-            "Days present",
-            statusStyles.PRESENT,
-          )}
-          {@render statTile(
-            studentData?.absent ?? 0,
-            "Days absent",
-            statusStyles.ABSENT,
-          )}
-          {@render statTile(
-            studentData?.leave ?? 0,
-            "Days on leave",
-            statusStyles.LEAVE,
-          )}
+          <StatTile
+            value={`${percent}%`}
+            label="Attendance percentage"
+            style="border-primary/20 bg-primary/5 text-primary"
+          />
+          <StatTile
+            value={studentData?.present ?? 0}
+            label="Days present"
+            style={statusStyles.PRESENT}
+          />
+          <StatTile
+            value={studentData?.absent ?? 0}
+            label="Days absent"
+            style={statusStyles.ABSENT}
+          />
+          <StatTile
+            value={studentData?.leave ?? 0}
+            label="Days on leave"
+            style={statusStyles.LEAVE}
+          />
         </div>
       </Card.Content>
     </Card.Root>
@@ -366,11 +348,6 @@
           class="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/20 p-4"
         >
           <div class="min-w-0 space-y-1">
-            <p
-              class="text-xs font-medium uppercase tracking-wide text-muted-foreground"
-            >
-              This month
-            </p>
             <p class="text-lg font-semibold">{monthLabel(currentMonth)}</p>
             <p class="text-sm text-muted-foreground">
               Fee {money(currentFee?.amount ?? 0)} · Paid {money(
@@ -427,39 +404,32 @@
     </Card.Root>
   {:else if role === "TEACHER"}
     <Card.Root>
-      <Card.Header class="gap-1 px-4 sm:px-6">
-        <Card.Title class="flex items-center gap-2">
-          <IconUsersGroup class="size-4 text-primary/70" aria-hidden="true" />
-          Today's class attendance
-        </Card.Title>
-        <Card.Description>Attendance marked for today</Card.Description>
-      </Card.Header>
       <Card.Content class="gap-4 px-4 sm:px-6">
         {@render attendanceStatusRow(
-          "Attendance status",
+          "Today's attendance submission",
           teacherAttendanceStatus,
         )}
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-          {@render statTile(
-            teacherData?.total ?? 0,
-            "Total",
-            "border-border bg-muted/20 text-foreground",
-          )}
-          {@render statTile(
-            teacherData?.present ?? 0,
-            "Present",
-            statusStyles.PRESENT,
-          )}
-          {@render statTile(
-            teacherData?.absent ?? 0,
-            "Absent",
-            statusStyles.ABSENT,
-          )}
-          {@render statTile(
-            teacherData?.leave ?? 0,
-            "Leave",
-            statusStyles.LEAVE,
-          )}
+          <StatTile
+            value={teacherData?.total ?? 0}
+            label="Total"
+            style="border-border bg-muted/20 text-foreground"
+          />
+          <StatTile
+            value={teacherData?.present ?? 0}
+            label="Present"
+            style={statusStyles.PRESENT}
+          />
+          <StatTile
+            value={teacherData?.absent ?? 0}
+            label="Absent"
+            style={statusStyles.ABSENT}
+          />
+          <StatTile
+            value={teacherData?.leave ?? 0}
+            label="Leave"
+            style={statusStyles.LEAVE}
+          />
         </div>
       </Card.Content>
     </Card.Root>
@@ -474,16 +444,16 @@
       </Card.Header>
       <Card.Content class="gap-4 px-4 sm:px-6">
         <div class="grid grid-cols-2 gap-2 sm:gap-3">
-          {@render statTile(
-            principalData?.students ?? 0,
-            "Students",
-            "border-primary/20 bg-primary/5 text-primary",
-          )}
-          {@render statTile(
-            principalData?.staff ?? 0,
-            "Staff",
-            "border-border bg-muted/20 text-foreground",
-          )}
+          <StatTile
+            value={principalData?.students ?? 0}
+            label="Students"
+            style="border-primary/20 bg-primary/5 text-primary"
+          />
+          <StatTile
+            value={principalData?.staff ?? 0}
+            label="Staff"
+            style="border-border bg-muted/20 text-foreground"
+          />
         </div>
       </Card.Content>
     </Card.Root>
@@ -501,16 +471,16 @@
       </Card.Header>
       <Card.Content class="gap-4 px-4 sm:px-6">
         <div class="grid grid-cols-2 gap-2 sm:gap-3">
-          {@render statTile(
-            adminData?.schools ?? 0,
-            "Total schools",
-            "border-primary/20 bg-primary/5 text-primary",
-          )}
-          {@render statTile(
-            adminData?.users ?? 0,
-            "Total users",
-            "border-border bg-muted/20 text-foreground",
-          )}
+          <StatTile
+            value={adminData?.schools ?? 0}
+            label="Total schools"
+            style="border-primary/20 bg-primary/5 text-primary"
+          />
+          <StatTile
+            value={adminData?.users ?? 0}
+            label="Total users"
+            style="border-border bg-muted/20 text-foreground"
+          />
         </div>
       </Card.Content>
     </Card.Root>

@@ -22,6 +22,7 @@
   import { Spinner } from "#lib/components/ui/spinner/index.js";
   import StatusBadge from "#lib/components/StatusBadge.svelte";
   import DatePicker from "#lib/components/DatePicker.svelte";
+  import StatTile from "#lib/components/StatTile.svelte";
   import IconCash from "@tabler/icons-svelte/icons/cash";
   import IconClipboardList from "@tabler/icons-svelte/icons/clipboard-list";
 
@@ -218,15 +219,6 @@
   }
 </script>
 
-{#snippet statTile(value: string, label: string, style: string)}
-  <div class={["rounded-lg border py-3 text-center sm:py-4", style]}>
-    <div class="text-2xl leading-tight font-semibold tabular-nums sm:text-3xl">
-      {value}
-    </div>
-    <div class="mt-0.5 text-xs font-medium sm:text-sm">{label}</div>
-  </div>
-{/snippet}
-
 <Card.Root>
   <Card.Header class="gap-1 px-4 sm:px-6">
     <Card.Title class="flex items-center gap-2">
@@ -343,17 +335,21 @@
     </div>
 
     <div class="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
-      {@render statTile(
-        money(totals.payable),
-        "Payable",
-        "border-border bg-muted/20 text-foreground",
-      )}
-      {@render statTile(money(totals.paid), "Collected", statusStyles.PAID)}
-      {@render statTile(
-        money(totals.outstanding),
-        "Outstanding",
-        statusStyles.UNPAID,
-      )}
+      <StatTile
+        value={money(totals.payable)}
+        label="Payable"
+        style="border-border bg-muted/20 text-foreground"
+      />
+      <StatTile
+        value={money(totals.paid)}
+        label="Collected"
+        style={statusStyles.PAID}
+      />
+      <StatTile
+        value={money(totals.outstanding)}
+        label="Outstanding"
+        style={statusStyles.UNPAID}
+      />
     </div>
   </Card.Content>
 

@@ -37,7 +37,7 @@
   };
   type Pagination = { total: number; limit: number; offset: number };
 
-  const pageSizes = [10, 25, 50];
+  const pageSizes = [10, 25];
 
   let applyOpen = $state(false);
   let start = $state("");

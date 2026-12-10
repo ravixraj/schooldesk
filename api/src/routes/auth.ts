@@ -210,22 +210,22 @@ export default new Hono<AuthEnv>()
         ...(role === USER_ROLE.PRINCIPAL
           ? {}
           : {
-            teamMember: {
-              columns: { userid: true },
-              with: {
-                team: {
-                  columns: { id: true, name: true },
+              teamMember: {
+                columns: { userid: true },
+                with: {
+                  team: {
+                    columns: { id: true, name: true },
+                  },
                 },
               },
-            },
-          }),
+            }),
         // Only teachers can lead classes.
         ...(role === USER_ROLE.TEACHER
           ? {
-            ledTeams: {
-              columns: { id: true, name: true },
-            },
-          }
+              ledTeams: {
+                columns: { id: true, name: true },
+              },
+            }
           : {}),
       },
     });

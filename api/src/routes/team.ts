@@ -77,7 +77,8 @@ export default new Hono<AuthEnv>()
         HTTPStatus.OK,
       );
     },
-  ).get("/all", verifyPermission(USER_ROLE.PRINCIPAL), async (c) => {
+  )
+  .get("/all", verifyPermission(USER_ROLE.PRINCIPAL), async (c) => {
     const db = c.get("db");
     const { orgid } = c.get("user");
 
