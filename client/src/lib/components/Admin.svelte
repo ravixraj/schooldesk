@@ -32,42 +32,39 @@
   import IconEdit from "@tabler/icons-svelte/icons/edit";
   import IconShieldCheck from "@tabler/icons-svelte/icons/shield-check";
 
-  type ConfirmAction = "deleteOrg" | "removeMember";
+  // One list defines every dialog, so `open` and `pending` can never drift.
+  const dialogKeys = [
+    "createOrg",
+    "deleteOrg",
+    "createTeam",
+    "createTeamFee",
+    "updateTeam",
+    "addMember",
+    "removeMember",
+    "createUser",
+  ] as const;
+  type DialogKey = (typeof dialogKeys)[number];
+  type ConfirmAction = Extract<DialogKey, "deleteOrg" | "removeMember">;
 
+  const emptyDialogState = (): Record<DialogKey, boolean> =>
+    Object.fromEntries(dialogKeys.map((key) => [key, false])) as Record<
+      DialogKey,
+      boolean
+    >;
+
+  let open = $state(emptyDialogState());
+  const pending = $state(emptyDialogState());
+
+  // null = confirmation dialog closed; its value is the only state it needs.
   let confirmAction = $state<ConfirmAction | null>(null);
-  let confirmOpen = $state(false);
 
   function askConfirm(action: ConfirmAction) {
     confirmAction = action;
-    confirmOpen = true;
   }
 
   function closeConfirm() {
-    confirmOpen = false;
     confirmAction = null;
   }
-
-  // Shared dialog state, ordered to match the cards below.
-  let open = $state({
-    createOrg: false,
-    deleteOrg: false,
-    createTeam: false,
-    createTeamFee: false,
-    updateTeam: false,
-    addMember: false,
-    removeMember: false,
-    createUser: false,
-  });
-  const pending = $state({
-    createOrg: false,
-    deleteOrg: false,
-    createTeam: false,
-    createTeamFee: false,
-    updateTeam: false,
-    addMember: false,
-    removeMember: false,
-    createUser: false,
-  });
   // --- Create school ---
   let orgName = $state("");
   let metadata = $state("");
@@ -1005,7 +1002,12 @@
   </Card.Root>
 </section>
 
-<Dialog.Root bind:open={confirmOpen}>
+<Dialog.Root
+  open={confirmAction !== null}
+  onOpenChange={(isOpen) => {
+    if (!isOpen) confirmAction = null;
+  }}
+>
   <Dialog.Content>
     <Dialog.Header>
       <Dialog.Title class="flex items-center gap-2">
@@ -1024,7 +1026,6 @@
       <Button variant="ghost" onclick={closeConfirm}>Cancel</Button>
       <Button
         variant="destructive"
-        disabled={!confirmAction}
         onclick={() => {
           if (confirmAction === "deleteOrg") void performDeleteSchool();
           else if (confirmAction === "removeMember")

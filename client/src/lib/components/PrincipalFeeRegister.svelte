@@ -16,13 +16,13 @@
   import * as Empty from "#lib/components/ui/empty/index.js";
   import * as Field from "#lib/components/ui/field/index.js";
   import * as Select from "#lib/components/ui/select/index.js";
-  import { Badge } from "#lib/components/ui/badge/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Spinner } from "#lib/components/ui/spinner/index.js";
   import StatusBadge from "#lib/components/StatusBadge.svelte";
   import DatePicker from "#lib/components/DatePicker.svelte";
   import StatTile from "#lib/components/StatTile.svelte";
+  import { formatMoney as money } from "#lib/money.js";
   import IconCash from "@tabler/icons-svelte/icons/cash";
   import IconClipboardList from "@tabler/icons-svelte/icons/clipboard-list";
 
@@ -67,12 +67,6 @@
   ];
   const isPrincipal = $derived(auth.user?.role === "PRINCIPAL");
 
-  const money = (amount: number) =>
-    new Intl.NumberFormat("en-IN", {
-      style: "currency",
-      currency: "INR",
-      maximumFractionDigits: 2,
-    }).format(amount / 100);
   const monthLabel = (month: string) =>
     new Intl.DateTimeFormat("en-IN", {
       month: "short",
@@ -362,8 +356,8 @@
         <Spinner class="size-4" /> Loading the fee register…
       </p>
     {:else if loadError}
-      <div class="space-y-3 p-4 sm:p-6">
-        <p role="alert">{loadError}</p>
+      <div class="flex flex-col items-start gap-3 p-4 sm:p-6">
+        <p role="alert" class="text-sm text-destructive">{loadError}</p>
         <Button
           variant="outline"
           class="min-h-11 cursor-pointer"

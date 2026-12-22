@@ -178,262 +178,258 @@
   }
 </script>
 
-<main
-  class="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-8"
->
-  <Card.Root>
-    <Card.Header class="gap-1 px-4 sm:px-6">
-      <Card.Title class="flex items-center gap-2">
-        <IconCalendarCheck class="size-4 text-primary/70" aria-hidden="true" />
-        Attendance
-      </Card.Title>
-    </Card.Header>
-    <Card.Content class="gap-4 px-4 sm:px-6">
-      <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <div
-          class="flex min-w-0 items-center gap-2 rounded-lg border bg-muted/20 px-3 py-3"
+<Card.Root>
+  <Card.Header class="gap-1 px-4 sm:px-6">
+    <Card.Title class="flex items-center gap-2">
+      <IconCalendarCheck class="size-4 text-primary/70" aria-hidden="true" />
+      Attendance
+    </Card.Title>
+  </Card.Header>
+  <Card.Content class="gap-4 px-4 sm:px-6">
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div
+        class="flex min-w-0 items-center gap-2 rounded-lg border bg-muted/20 px-3 py-3"
+      >
+        <IconUsers class="size-4 shrink-0 text-primary" aria-hidden="true" />
+        <span
+          class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
         >
-          <IconUsers class="size-4 shrink-0 text-primary" aria-hidden="true" />
-          <span
-            class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
+          Class
+        </span>
+        <span class="ml-auto truncate text-sm font-medium">
+          {team?.teamName ?? "—"}
+        </span>
+      </div>
+      <div
+        class="flex min-w-0 items-center gap-2 rounded-lg border bg-muted/20 px-3 py-3"
+      >
+        <IconUsersGroup
+          class="size-4 shrink-0 text-primary"
+          aria-hidden="true"
+        />
+        <span
+          class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
+        >
+          Members
+        </span>
+        <span class="ml-auto text-sm font-medium tabular-nums">
+          {loading || loadError ? "—" : rows.length}
+        </span>
+      </div>
+      <div class="flex flex-col gap-2 sm:ml-auto sm:flex-row sm:items-center">
+        {#if !loading && !loadError && !sunday && rows.length}
+          <Button
+            variant="outline"
+            class="min-h-11 w-full px-3 sm:w-auto"
+            disabled={saving}
+            onclick={() => {
+              for (const row of rows) mark(row, "ABSENT");
+            }}
           >
-            Class
-          </span>
-          <span class="ml-auto truncate text-sm font-medium">
-            {team?.teamName ?? "—"}
-          </span>
-        </div>
-        <div
-          class="flex min-w-0 items-center gap-2 rounded-lg border bg-muted/20 px-3 py-3"
-        >
-          <IconUsersGroup
-            class="size-4 shrink-0 text-primary"
-            aria-hidden="true"
+            Mark all absent
+          </Button>
+        {/if}
+        <div class="flex flex-col gap-1">
+          <DatePicker
+            label="Attendance date"
+            value={first}
+            end={last}
+            max={auth.schoolDate || schoolDate()}
+            disabled={loading || saving}
+            allowRange
+            disableSundays
+            disableJune
+            sundayRed
+            onchange={(start, end) => changeDate(start, start, end)}
           />
-          <span
-            class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
-          >
-            Members
-          </span>
-          <span class="ml-auto text-sm font-medium tabular-nums">
-            {loading || loadError ? "—" : rows.length}
-          </span>
-        </div>
-        <div class="flex flex-col gap-2 sm:ml-auto sm:flex-row sm:items-center">
-          {#if !loading && !loadError && !sunday && rows.length}
-            <Button
-              variant="outline"
-              class="min-h-11 w-full px-3 sm:w-auto"
-              disabled={saving}
-              onclick={() => {
-                for (const row of rows) mark(row, "ABSENT");
-              }}
-            >
-              Mark all absent
-            </Button>
-          {/if}
-          <div class="flex flex-col gap-1">
-            <DatePicker
-              label="Attendance date"
-              value={first}
-              end={last}
-              max={auth.schoolDate || schoolDate()}
-              disabled={loading || saving}
-              allowRange
-              disableSundays
-              disableJune
-              sundayRed
-              onchange={(start, end) => changeDate(start, start, end)}
-            />
-          </div>
         </div>
       </div>
-    </Card.Content>
-    <div>
-      {#if last && date}
-        <nav
-          aria-label="Days in selected range"
-          class="mb-4 flex justify-between border-y px-3 py-1 sm:px-6"
-        >
-          <Button
-            variant="ghost"
-            size="icon"
-            class="min-h-11"
-            aria-label="Previous day"
-            disabled={loading || saving || date <= first}
-            onclick={() =>
-              changeDate(
-                parseDate(date).subtract({ days: 1 }).toString(),
-                first,
-                last,
-              )}
-          >
-            <IconChevronLeft class="size-5" aria-hidden="true" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            class="min-h-11"
-            aria-label="Next day"
-            disabled={loading || saving || date >= last}
-            onclick={() =>
-              changeDate(
-                parseDate(date).add({ days: 1 }).toString(),
-                first,
-                last,
-              )}
-          >
-            <IconChevronRight class="size-5" aria-hidden="true" />
-          </Button>
-        </nav>
-      {/if}
-      {#if loading}
-        <div
-          role="status"
-          class="flex flex-col items-center justify-center gap-3 px-4 py-12 text-muted-foreground sm:py-16"
-        >
-          <Spinner
-            class="size-6 text-primary"
-            role="presentation"
-            aria-hidden="true"
-          />
-          <p class="text-sm">Loading attendance…</p>
-        </div>
-      {:else if loadError}
-        <div class="space-y-3 p-4 sm:p-6">
-          <p role="alert">{loadError}</p>
-          <Button variant="outline" class="min-h-11" onclick={() => load()}>
-            Try again
-          </Button>
-        </div>
-      {:else if sunday}
-        <Empty.Root>
-          <Empty.Header>
-            <Empty.Media variant="icon">
-              <IconCalendarX aria-hidden="true" />
-            </Empty.Media>
-            <Empty.Title>No attendance on Sundays</Empty.Title>
-            <Empty.Description>
-              Attendance is not marked on Sundays. Choose another date to mark
-              attendance.
-            </Empty.Description>
-          </Empty.Header>
-        </Empty.Root>
-      {:else if !rows.length}
-        <Empty.Root>
-          <Empty.Header>
-            <Empty.Media variant="icon">
-              <IconUsers aria-hidden="true" />
-            </Empty.Media>
-            <Empty.Title>No members yet</Empty.Title>
-            <Empty.Description>
-              Add members to this team to start marking attendance.
-            </Empty.Description>
-          </Empty.Header>
-        </Empty.Root>
-      {:else}
-        <section
-          aria-label="Attendance summary"
-          class="grid grid-cols-3 gap-2 px-4 pb-4 sm:gap-3 sm:px-6"
-        >
-          {#each statuses as status (status)}
-            <div
-              data-status={status}
-              class={[
-                "rounded-lg border py-3 text-center sm:py-4",
-                statusStyles[status],
-              ]}
-            >
-              <div
-                class="text-2xl leading-tight font-semibold tabular-nums sm:text-3xl"
-              >
-                {counts[status]}
-              </div>
-              <div class="mt-0.5 text-xs font-medium sm:text-sm">
-                {labels[status]}
-              </div>
-            </div>
-          {/each}
-        </section>
-        <ol aria-label="Team roster">
-          {#each rows as row (row.id)}
-            <li
-              class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 border-t px-4 py-3 min-[360px]:grid-cols-[auto_minmax(0,1fr)_auto] sm:px-6"
-            >
-              <Avatar.Root class="size-10 shrink-0">
-                <Avatar.Fallback class="text-sm font-semibold">
-                  {row.name.charAt(0).toUpperCase()}
-                </Avatar.Fallback>
-              </Avatar.Root>
-              <div class="min-w-0 wrap-anywhere">
-                <div class="font-medium">{row.name}</div>
-                <div class="text-sm text-muted-foreground">{row.email}</div>
-              </div>
-              <div
-                role="group"
-                aria-label={row.name}
-                class="col-span-full grid grid-cols-3 gap-1.5 min-[360px]:col-span-1"
-              >
-                {#each statuses as status (status)}
-                  <button
-                    type="button"
-                    disabled={saving}
-                    aria-label={labels[status]}
-                    title={labels[status]}
-                    aria-pressed={row.status === status}
-                    data-status={status}
-                    class={[
-                      "min-h-11 min-w-11 rounded-md border text-sm font-medium hover:bg-current/5 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50 aria-pressed:border-current aria-pressed:bg-current/10 aria-pressed:font-semibold md:min-w-20",
-                      statusTextStyles[status],
-                    ]}
-                    onclick={() => mark(row, status)}
-                  >
-                    <span class="hidden md:inline">{labels[status]}</span>
-                    <span class="md:hidden">{status[0]}</span>
-                  </button>
-                {/each}
-              </div>
-            </li>
-          {/each}
-        </ol>
-        <footer
-          class="flex flex-col gap-3 border-t p-4 sm:flex-row sm:items-center sm:justify-end sm:p-6"
-        >
-          <p role="status" class="text-sm text-muted-foreground empty:hidden">
-            {feedback}
-          </p>
-          <Button class="min-h-11 px-6" disabled={saving} onclick={save}>
-            {saving ? "Saving…" : "Save attendance"}
-          </Button>
-        </footer>
-      {/if}
     </div>
-  </Card.Root>
-
-  <Dialog.Root bind:open={discardOpen}>
-    <Dialog.Content>
-      <Dialog.Header>
-        <Dialog.Title>Discard unsaved changes?</Dialog.Title>
-        <Dialog.Description>
-          Your unsaved attendance marks for this date will be lost.
-        </Dialog.Description>
-      </Dialog.Header>
-      <Dialog.Footer>
-        <Button variant="ghost" onclick={() => (discardOpen = false)}>
-          Keep editing
+  </Card.Content>
+  <div>
+    {#if last && date}
+      <nav
+        aria-label="Days in selected range"
+        class="mb-4 flex justify-between border-y px-3 py-1 sm:px-6"
+      >
+        <Button
+          variant="ghost"
+          size="icon"
+          class="min-h-11"
+          aria-label="Previous day"
+          disabled={loading || saving || date <= first}
+          onclick={() =>
+            changeDate(
+              parseDate(date).subtract({ days: 1 }).toString(),
+              first,
+              last,
+            )}
+        >
+          <IconChevronLeft class="size-5" aria-hidden="true" />
         </Button>
         <Button
-          variant="destructive"
-          onclick={() => {
-            const next = pendingDate;
-            discardOpen = false;
-            pendingDate = null;
-            if (next) applyDate(next);
-          }}
+          variant="ghost"
+          size="icon"
+          class="min-h-11"
+          aria-label="Next day"
+          disabled={loading || saving || date >= last}
+          onclick={() =>
+            changeDate(
+              parseDate(date).add({ days: 1 }).toString(),
+              first,
+              last,
+            )}
         >
-          Discard &amp; continue
+          <IconChevronRight class="size-5" aria-hidden="true" />
         </Button>
-      </Dialog.Footer>
-    </Dialog.Content>
-  </Dialog.Root>
-</main>
+      </nav>
+    {/if}
+    {#if loading}
+      <div
+        role="status"
+        class="flex flex-col items-center justify-center gap-3 px-4 py-12 text-muted-foreground sm:py-16"
+      >
+        <Spinner
+          class="size-6 text-primary"
+          role="presentation"
+          aria-hidden="true"
+        />
+        <p class="text-sm">Loading attendance…</p>
+      </div>
+    {:else if loadError}
+      <div class="flex flex-col items-start gap-3 p-4 sm:p-6">
+        <p role="alert" class="text-sm text-destructive">{loadError}</p>
+        <Button variant="outline" class="min-h-11" onclick={() => load()}>
+          Try again
+        </Button>
+      </div>
+    {:else if sunday}
+      <Empty.Root>
+        <Empty.Header>
+          <Empty.Media variant="icon">
+            <IconCalendarX aria-hidden="true" />
+          </Empty.Media>
+          <Empty.Title>No attendance on Sundays</Empty.Title>
+          <Empty.Description>
+            Attendance is not marked on Sundays. Choose another date to mark
+            attendance.
+          </Empty.Description>
+        </Empty.Header>
+      </Empty.Root>
+    {:else if !rows.length}
+      <Empty.Root>
+        <Empty.Header>
+          <Empty.Media variant="icon">
+            <IconUsers aria-hidden="true" />
+          </Empty.Media>
+          <Empty.Title>No members yet</Empty.Title>
+          <Empty.Description>
+            Add members to this team to start marking attendance.
+          </Empty.Description>
+        </Empty.Header>
+      </Empty.Root>
+    {:else}
+      <section
+        aria-label="Attendance summary"
+        class="grid grid-cols-3 gap-2 px-4 pb-4 sm:gap-3 sm:px-6"
+      >
+        {#each statuses as status (status)}
+          <div
+            data-status={status}
+            class={[
+              "rounded-lg border py-3 text-center sm:py-4",
+              statusStyles[status],
+            ]}
+          >
+            <div
+              class="text-2xl leading-tight font-semibold tabular-nums sm:text-3xl"
+            >
+              {counts[status]}
+            </div>
+            <div class="mt-0.5 text-xs font-medium sm:text-sm">
+              {labels[status]}
+            </div>
+          </div>
+        {/each}
+      </section>
+      <ol aria-label="Team roster">
+        {#each rows as row (row.id)}
+          <li
+            class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 border-t px-4 py-3 min-[360px]:grid-cols-[auto_minmax(0,1fr)_auto] sm:px-6"
+          >
+            <Avatar.Root class="size-10 shrink-0">
+              <Avatar.Fallback class="text-sm font-semibold">
+                {row.name.charAt(0).toUpperCase()}
+              </Avatar.Fallback>
+            </Avatar.Root>
+            <div class="min-w-0 wrap-anywhere">
+              <div class="font-medium">{row.name}</div>
+              <div class="text-sm text-muted-foreground">{row.email}</div>
+            </div>
+            <div
+              role="group"
+              aria-label={row.name}
+              class="col-span-full grid grid-cols-3 gap-1.5 min-[360px]:col-span-1"
+            >
+              {#each statuses as status (status)}
+                <button
+                  type="button"
+                  disabled={saving}
+                  aria-label={labels[status]}
+                  title={labels[status]}
+                  aria-pressed={row.status === status}
+                  data-status={status}
+                  class={[
+                    "min-h-11 min-w-11 rounded-md border text-sm font-medium hover:bg-current/5 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50 aria-pressed:border-current aria-pressed:bg-current/10 aria-pressed:font-semibold md:min-w-20",
+                    statusTextStyles[status],
+                  ]}
+                  onclick={() => mark(row, status)}
+                >
+                  <span class="hidden md:inline">{labels[status]}</span>
+                  <span class="md:hidden">{status[0]}</span>
+                </button>
+              {/each}
+            </div>
+          </li>
+        {/each}
+      </ol>
+      <footer
+        class="flex flex-col gap-3 border-t p-4 sm:flex-row sm:items-center sm:justify-end sm:p-6"
+      >
+        <p role="status" class="text-sm text-muted-foreground empty:hidden">
+          {feedback}
+        </p>
+        <Button class="min-h-11 px-6" disabled={saving} onclick={save}>
+          {saving ? "Saving…" : "Save attendance"}
+        </Button>
+      </footer>
+    {/if}
+  </div>
+</Card.Root>
+
+<Dialog.Root bind:open={discardOpen}>
+  <Dialog.Content>
+    <Dialog.Header>
+      <Dialog.Title>Discard unsaved changes?</Dialog.Title>
+      <Dialog.Description>
+        Your unsaved attendance marks for this date will be lost.
+      </Dialog.Description>
+    </Dialog.Header>
+    <Dialog.Footer>
+      <Button variant="ghost" onclick={() => (discardOpen = false)}>
+        Keep editing
+      </Button>
+      <Button
+        variant="destructive"
+        onclick={() => {
+          const next = pendingDate;
+          discardOpen = false;
+          pendingDate = null;
+          if (next) applyDate(next);
+        }}
+      >
+        Discard &amp; continue
+      </Button>
+    </Dialog.Footer>
+  </Dialog.Content>
+</Dialog.Root>

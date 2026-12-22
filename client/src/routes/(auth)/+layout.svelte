@@ -22,41 +22,23 @@
 
   const pathname = $derived(page.url.pathname);
 
+  // One promise is the single source of truth for "the session check ran".
+  // auth.loading covers the in-flight state, so no extra boolean is needed.
   let sessionPromise = $state<Promise<void> | null>(null);
-  let checkingSession = $state(false);
 
-  function redirectTarget(path: string): string | null {
+  function followRedirect() {
     // On a full page load the store starts empty even when a valid cookie
-    // exists. Do not decide the user is signed out until /auth/me has settled.
-    if (checkingSession || auth.loading) return null;
-
-    const user = auth.user;
-    if (!user) return resolve("/");
-    return null;
-  }
-
-  function followRedirect(path: string) {
-    const target = redirectTarget(path);
-    if (target) void goto(target, { replace: true });
+    // exists. Only decide the user is signed out once /auth/me has settled.
+    if (!auth.loading && !auth.user) void goto(resolve("/"), { replace: true });
   }
 
   function startAuthCheck() {
-    if (checkingSession) return;
-    checkingSession = true;
-    sessionPromise = auth
-      .checkAuth()
-      .then(() => {
-        checkingSession = false;
-        // clearUser() already redirected if there is no valid session.
-        if (auth.user) followRedirect(page.url.pathname);
-      })
-      .catch(() => {
-        checkingSession = false;
-      });
+    if (sessionPromise) return;
+    sessionPromise = auth.checkAuth().then(followRedirect, followRedirect);
   }
 
   afterNavigate(() => {
-    if (sessionPromise) followRedirect(page.url.pathname);
+    if (sessionPromise) followRedirect();
   });
 
   onMount(() => {
@@ -106,7 +88,7 @@
         <Tooltip.Content
           side="top"
           sideOffset={10}
-          class="z-50 rounded-md border bg-popover px-2.5 py-1.5 text-xs font-medium text-popover-foreground shadow-md"
+          class="rounded-md border bg-popover px-2.5 py-1.5 text-xs font-medium text-popover-foreground shadow-md"
         >
           {label}
         </Tooltip.Content>
@@ -120,11 +102,13 @@
     {@render loading()}
   {:then}
     {#if auth.user}
-      {@render children()}
-      <div
-        class="h-[calc(5rem+env(safe-area-inset-bottom))]"
-        aria-hidden="true"
-      ></div>
+      <!-- Shared page container: every authenticated page gets the same width,
+           spacing and room for the floating dock. Pages render content only. -->
+      <main
+        class="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-10 lg:px-8"
+      >
+        {@render children()}
+      </main>
       <div
         class="pointer-events-none fixed inset-x-3 bottom-[calc(.75rem+env(safe-area-inset-bottom))] z-30 flex justify-center"
       >
@@ -184,7 +168,7 @@
     {/if}
   {:catch}
     <div class="flex min-h-svh items-center justify-center p-4" role="alert">
-      <div class="space-y-3 text-center">
+      <div class="flex flex-col items-center gap-3 text-center">
         <p class="text-sm">Could not check your session.</p>
         <Button variant="outline" onclick={startAuthCheck}>Try again</Button>
       </div>

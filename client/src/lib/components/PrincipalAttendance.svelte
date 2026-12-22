@@ -8,11 +8,19 @@
   import * as Select from "#lib/components/ui/select/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Spinner } from "#lib/components/ui/spinner/index.js";
+  import * as Empty from "#lib/components/ui/empty/index.js";
+  import StatTile from "#lib/components/StatTile.svelte";
   import DatePicker from "#lib/components/DatePicker.svelte";
   import IconUsersGroup from "@tabler/icons-svelte/icons/users-group";
   import IconCalendarCheck from "@tabler/icons-svelte/icons/calendar-check";
 
   type Team = { id: string; name: string };
+
+  const summaryItems = [
+    { key: "present", label: "Present", status: "PRESENT" },
+    { key: "absent", label: "Absent", status: "ABSENT" },
+    { key: "leave", label: "Leave", status: "LEAVE" },
+  ] as const;
 
   let teams = $state<Team[]>([]);
   let selectedTeamId = $state("");
@@ -78,152 +86,150 @@
   onMount(() => void loadTeams());
 </script>
 
-<main class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
-  <Card.Root>
-    <Card.Header class="gap-1 px-4 sm:px-6">
-      <Card.Title class="flex items-center gap-2">
-        <IconUsersGroup class="size-4 text-primary/70" aria-hidden="true" />
-        Class attendance
-      </Card.Title>
-      <Card.Description>
-        Choose a class in your school to view its attendance report.
-      </Card.Description>
-    </Card.Header>
-    <Card.Content class="gap-4 px-4 sm:px-6">
-      {#if loading}
+<Card.Root>
+  <Card.Header class="gap-1 px-4 sm:px-6">
+    <Card.Title class="flex items-center gap-2">
+      <IconUsersGroup class="size-4 text-primary/70" aria-hidden="true" />
+      Class attendance
+    </Card.Title>
+    <Card.Description>
+      Choose a class in your school to view its attendance report.
+    </Card.Description>
+  </Card.Header>
+  <Card.Content class="gap-4 px-4 sm:px-6">
+    {#if loading}
+      <div
+        class="flex items-center gap-2 py-6 text-muted-foreground"
+        role="status"
+      >
+        <Spinner class="size-5" /> Loading teams…
+      </div>
+    {:else if error}
+      <div class="flex flex-col items-start gap-3 rounded-lg border p-4">
+        <p role="alert" class="text-sm text-destructive">{error}</p>
+        <Button variant="outline" onclick={() => void loadTeams()}>
+          Try again
+        </Button>
+      </div>
+    {:else if !teams.length}
+      <Empty.Root>
+        <Empty.Header>
+          <Empty.Title>No classes yet</Empty.Title>
+          <Empty.Description>
+            No teams are available in your school.
+          </Empty.Description>
+        </Empty.Header>
+      </Empty.Root>
+    {:else}
+      <div class="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
+        <div class="flex w-full flex-col gap-1.5">
+          <label for="principal-attendance-team" class="text-sm font-medium">
+            Class
+          </label>
+          <Select.Root
+            type="single"
+            value={selectedTeamId}
+            onValueChange={selectTeam}
+          >
+            <Select.Trigger
+              id="principal-attendance-team"
+              class="min-h-11 w-full"
+            >
+              {teams.find((team) => team.id === selectedTeamId)?.name ??
+                "Choose a team"}
+            </Select.Trigger>
+            <Select.Content>
+              <Select.Group>
+                {#each teams as team (team.id)}
+                  <Select.Item value={team.id} label={team.name}>
+                    {team.name}
+                  </Select.Item>
+                {/each}
+              </Select.Group>
+            </Select.Content>
+          </Select.Root>
+        </div>
+        <div class="flex w-full flex-col gap-1.5">
+          <label for="principal-attendance-date" class="text-sm font-medium">
+            Date
+          </label>
+          <DatePicker
+            id="principal-attendance-date"
+            label="Attendance date"
+            max={auth.schoolDate || schoolDate()}
+            value={date}
+            onchange={(value) => {
+              date = value;
+              void loadReport(selectedTeamId, value);
+            }}
+          />
+        </div>
+      </div>
+
+      {#if reportLoading}
         <div
           class="flex items-center gap-2 py-6 text-muted-foreground"
           role="status"
         >
-          <Spinner class="size-5" /> Loading teams…
+          <Spinner class="size-5" /> Loading attendance…
         </div>
-      {:else if error}
-        <div class="space-y-3 rounded-lg border p-4" role="alert">
-          <p>{error}</p>
-          <Button variant="outline" onclick={() => void loadTeams()}>
+      {:else if reportError}
+        <div class="flex flex-col items-start gap-3 rounded-lg border p-4">
+          <p role="alert" class="text-sm text-destructive">{reportError}</p>
+          <Button
+            variant="outline"
+            onclick={() => void loadReport(selectedTeamId, date)}
+          >
             Try again
           </Button>
         </div>
-      {:else if !teams.length}
-        <p class="rounded-lg border p-4 text-sm text-muted-foreground">
-          No teams are available in your school.
-        </p>
-      {:else}
-        <div class="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
-          <div class="flex w-full flex-col gap-1.5">
-            <label for="principal-attendance-team" class="text-sm font-medium">
-              Class
-            </label>
-            <Select.Root
-              type="single"
-              value={selectedTeamId}
-              onValueChange={selectTeam}
-            >
-              <Select.Trigger
-                id="principal-attendance-team"
-                class="min-h-11 w-full"
-              >
-                {teams.find((team) => team.id === selectedTeamId)?.name ??
-                  "Choose a team"}
-              </Select.Trigger>
-              <Select.Content>
-                <Select.Group>
-                  {#each teams as team (team.id)}
-                    <Select.Item value={team.id} label={team.name}>
-                      {team.name}
-                    </Select.Item>
-                  {/each}
-                </Select.Group>
-              </Select.Content>
-            </Select.Root>
-          </div>
-          <div class="flex w-full flex-col gap-1.5">
-            <label for="principal-attendance-date" class="text-sm font-medium">
-              Date
-            </label>
-            <DatePicker
-              id="principal-attendance-date"
-              label="Attendance date"
-              max={auth.schoolDate || schoolDate()}
-              value={date}
-              onchange={(value) => {
-                date = value;
-                void loadReport(selectedTeamId, value);
-              }}
+      {:else if report}
+        <section
+          class="grid grid-cols-3 gap-2 sm:gap-3"
+          aria-label="Attendance summary"
+        >
+          {#each summaryItems as item (item.key)}
+            <StatTile
+              value={report.summary[item.key]}
+              label={item.label}
+              style={statusStyles[item.status]}
             />
-          </div>
-        </div>
+          {/each}
+        </section>
 
-        {#if reportLoading}
-          <div
-            class="flex items-center gap-2 py-6 text-muted-foreground"
-            role="status"
-          >
-            <Spinner class="size-5" /> Loading attendance…
-          </div>
-        {:else if reportError}
-          <div class="space-y-3 rounded-lg border p-4" role="alert">
-            <p>{reportError}</p>
-            <Button
-              variant="outline"
-              onclick={() => void loadReport(selectedTeamId, date)}
-            >
-              Try again
-            </Button>
-          </div>
-        {:else if report}
-          <section
-            class="grid grid-cols-3 gap-2 sm:gap-3"
-            aria-label="Attendance summary"
-          >
-            {#each [{ key: "present", label: "Present", status: "PRESENT" }, { key: "absent", label: "Absent", status: "ABSENT" }, { key: "leave", label: "Leave", status: "LEAVE" }] as item (item.key)}
-              <div
-                class={[
-                  "rounded-lg border py-3 text-center sm:py-4",
-                  statusStyles[item.status as "PRESENT" | "ABSENT" | "LEAVE"],
-                ]}
-              >
-                <div
-                  class="text-2xl leading-tight font-semibold tabular-nums sm:text-3xl"
+        <section class="flex flex-col gap-3 rounded-lg border p-3 sm:p-4">
+          <h2 class="flex items-center gap-2 text-base font-semibold">
+            <IconCalendarCheck
+              class="size-4 text-primary/70"
+              aria-hidden="true"
+            />
+            Absent students
+          </h2>
+          {#if report.absentStudents.length}
+            <ul class="divide-y" aria-label="Absent students">
+              {#each report.absentStudents as student (student.id)}
+                <li
+                  class="flex flex-col gap-1 p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  {report.summary[item.key as "present" | "absent" | "leave"]}
-                </div>
-                <div class="mt-0.5 text-xs font-medium sm:text-sm">
-                  {item.label}
-                </div>
-              </div>
-            {/each}
-          </section>
-
-          <section class="space-y-3 rounded-lg border p-3 sm:p-4">
-            <h2 class="flex items-center gap-2 text-base font-semibold">
-              <IconCalendarCheck
-                class="size-4 text-primary/70"
-                aria-hidden="true"
-              />
-              Absent students
-            </h2>
-            {#if report.absentStudents.length}
-              <ul class="divide-y" aria-label="Absent students">
-                {#each report.absentStudents as student (student.id)}
-                  <li
-                    class="flex flex-col gap-1 p-4 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <span class="font-medium">{student.name}</span>
-                    <span class="text-sm text-muted-foreground">
-                      {student.email}
-                    </span>
-                  </li>
-                {/each}
-              </ul>
-            {:else}
-              <p class="rounded-lg border p-4 text-sm text-muted-foreground">
-                No absent students recorded for this date.
-              </p>
-            {/if}
-          </section>
-        {/if}
+                  <span class="font-medium">{student.name}</span>
+                  <span class="text-sm text-muted-foreground">
+                    {student.email}
+                  </span>
+                </li>
+              {/each}
+            </ul>
+          {:else}
+            <Empty.Root>
+              <Empty.Header>
+                <Empty.Title>All students present</Empty.Title>
+                <Empty.Description>
+                  No absent students recorded for this date.
+                </Empty.Description>
+              </Empty.Header>
+            </Empty.Root>
+          {/if}
+        </section>
       {/if}
-    </Card.Content>
-  </Card.Root>
-</main>
+    {/if}
+  </Card.Content>
+</Card.Root>

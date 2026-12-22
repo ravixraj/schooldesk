@@ -231,8 +231,8 @@
         Loading leave requests…
       </p>
     {:else if loadError}
-      <div class="space-y-3 p-4 sm:p-6">
-        <p role="alert">{loadError}</p>
+      <div class="flex flex-col items-start gap-3 p-4 sm:p-6">
+        <p role="alert" class="text-sm text-destructive">{loadError}</p>
         <Button
           variant="outline"
           class="min-h-11 cursor-pointer"
@@ -265,7 +265,7 @@
                 {leave.user.name.charAt(0).toUpperCase()}
               </Avatar.Fallback>
             </Avatar.Root>
-            <div class="min-w-0 flex-1 space-y-1.5">
+            <div class="flex min-w-0 flex-1 flex-col gap-1.5">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="font-medium">{leave.user.name}</span>
                 <Badge variant="outline">{leave.user.role}</Badge>

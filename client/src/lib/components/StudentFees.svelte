@@ -10,6 +10,7 @@
   import StatusBadge from "#lib/components/StatusBadge.svelte";
   import StatTile from "#lib/components/StatTile.svelte";
   import { statusStyles } from "#lib/status.js";
+  import { formatMoney as money } from "#lib/money.js";
   import IconUsersGroup from "@tabler/icons-svelte/icons/users-group";
   import IconCalendar from "@tabler/icons-svelte/icons/calendar";
 
@@ -32,14 +33,6 @@
     const start = Number(year.slice(0, 4));
     return `${start}-${start + 1}`;
   };
-  // API amounts are paise; display them as rupees (₹500 = 50000 paise).
-  const money = (amount: number) =>
-    new Intl.NumberFormat("en-IN", {
-      style: "currency",
-      currency: "INR",
-      maximumFractionDigits: 2,
-    }).format(amount / 100);
-
   const academicYears = $derived(
     [...new Set(fees.map((fee) => fee.academicYear))].sort((a, b) =>
       b.localeCompare(a),

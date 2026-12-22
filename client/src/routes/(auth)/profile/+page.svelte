@@ -176,88 +176,84 @@
   </dl>
 {/snippet}
 
-<main
-  class="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-8"
->
-  {#if user}
-    <div class="flex min-w-0 flex-col gap-6 lg:flex-row lg:items-start">
-      <aside
-        class="flex min-w-0 flex-col gap-4 lg:sticky lg:top-8 lg:w-72 lg:shrink-0"
-      >
-        <Card.Root class="relative">
-          <div
-            class="absolute inset-x-0 top-0 h-20 bg-primary/10"
-            aria-hidden="true"
-          ></div>
-          <Card.Header
-            class="relative justify-items-center gap-3 pt-3 text-center"
-          >
-            <Avatar.Root class="size-24 ring-4 ring-card">
-              {#if user.avatar}
-                <Avatar.Image
-                  src={user.avatar}
-                  alt={`Profile photo of ${user.name}`}
-                />
-              {/if}
-              <Avatar.Fallback>
-                <span class="text-2xl font-semibold">
-                  {user.name.charAt(0).toUpperCase()}
-                </span>
-              </Avatar.Fallback>
-            </Avatar.Root>
-            <Card.Title class="text-xl font-semibold wrap-anywhere">
-              {user.name}
-            </Card.Title>
-            <Card.Description class="wrap-anywhere">
-              {user.email}
-            </Card.Description>
-          </Card.Header>
-          <Card.Content
-            class="flex-row flex-wrap items-center justify-center gap-2"
-          >
-            <Badge variant="secondary">{user.role}</Badge>
-            {#if user.emailVerified}
-              <IconRosetteDiscountCheckFilled
-                class="size-4 text-chart-2"
-                aria-hidden="true"
+{#if user}
+  <div class="flex min-w-0 flex-col gap-6 lg:flex-row lg:items-start">
+    <aside
+      class="flex min-w-0 flex-col gap-4 lg:sticky lg:top-8 lg:w-72 lg:shrink-0"
+    >
+      <Card.Root class="relative">
+        <div
+          class="absolute inset-x-0 top-0 h-20 bg-primary/10"
+          aria-hidden="true"
+        ></div>
+        <Card.Header
+          class="relative justify-items-center gap-3 pt-3 text-center"
+        >
+          <Avatar.Root class="size-24 ring-4 ring-card">
+            {#if user.avatar}
+              <Avatar.Image
+                src={user.avatar}
+                alt={`Profile photo of ${user.name}`}
               />
             {/if}
-          </Card.Content>
-          <Card.Footer class="justify-center">
-            <p class="text-xs text-muted-foreground">
-              Member since {formatDate(user.createdAt, true)}
-            </p>
-          </Card.Footer>
-        </Card.Root>
-        <Button
-          variant="outline"
-          class="min-h-12 w-full"
-          disabled={signingOut}
-          onclick={logout}
+            <Avatar.Fallback>
+              <span class="text-2xl font-semibold">
+                {user.name.charAt(0).toUpperCase()}
+              </span>
+            </Avatar.Fallback>
+          </Avatar.Root>
+          <Card.Title class="text-xl font-semibold wrap-anywhere">
+            {user.name}
+          </Card.Title>
+          <Card.Description class="wrap-anywhere">
+            {user.email}
+          </Card.Description>
+        </Card.Header>
+        <Card.Content
+          class="flex-row flex-wrap items-center justify-center gap-2"
         >
-          {#if signingOut}
-            <Spinner data-icon="inline-start" />
-          {:else}
-            <IconLogout data-icon="inline-start" aria-hidden="true" />
+          <Badge variant="secondary">{user.role}</Badge>
+          {#if user.emailVerified}
+            <IconRosetteDiscountCheckFilled
+              class="size-4 text-chart-2"
+              aria-hidden="true"
+            />
           {/if}
-          {signingOut ? "Signing out…" : "Sign out"}
-        </Button>
-      </aside>
+        </Card.Content>
+        <Card.Footer class="justify-center">
+          <p class="text-xs text-muted-foreground">
+            Member since {formatDate(user.createdAt, true)}
+          </p>
+        </Card.Footer>
+      </Card.Root>
+      <Button
+        variant="outline"
+        class="min-h-12 w-full"
+        disabled={signingOut}
+        onclick={logout}
+      >
+        {#if signingOut}
+          <Spinner data-icon="inline-start" />
+        {:else}
+          <IconLogout data-icon="inline-start" aria-hidden="true" />
+        {/if}
+        {signingOut ? "Signing out…" : "Sign out"}
+      </Button>
+    </aside>
 
-      <div class="flex min-w-0 flex-1 flex-col gap-6">
-        <Card.Root>
-          <Card.Header class="gap-1 px-4 sm:px-6">
-            <Card.Title class="flex items-center gap-2">
-              <IconUser class="size-4 text-primary/70" aria-hidden="true" />
-              Profile details
-            </Card.Title>
-          </Card.Header>
-          <Card.Content class="gap-6 px-4 sm:px-6">
-            {@render details(profileDetails)}
-          </Card.Content>
-        </Card.Root>
-        <Appearance />
-      </div>
+    <div class="flex min-w-0 flex-1 flex-col gap-6">
+      <Card.Root>
+        <Card.Header class="gap-1 px-4 sm:px-6">
+          <Card.Title class="flex items-center gap-2">
+            <IconUser class="size-4 text-primary/70" aria-hidden="true" />
+            Profile details
+          </Card.Title>
+        </Card.Header>
+        <Card.Content class="gap-6 px-4 sm:px-6">
+          {@render details(profileDetails)}
+        </Card.Content>
+      </Card.Root>
+      <Appearance />
     </div>
-  {/if}
-</main>
+  </div>
+{/if}

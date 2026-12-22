@@ -8,15 +8,15 @@
   import { client } from "#lib/api.js";
   import { auth } from "#lib/stores/auth.svelte.js";
   import { schoolDate } from "#lib/validation.js";
-  import { Badge } from "#lib/components/ui/badge/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
   import * as Card from "#lib/components/ui/card/index.js";
   import { Spinner } from "#lib/components/ui/spinner/index.js";
   import StatTile from "#lib/components/StatTile.svelte";
+  import StatusBadge from "#lib/components/StatusBadge.svelte";
+  import { formatMoney as money } from "#lib/money.js";
   import {
     statusLabels,
     statusStyles,
-    type AppStatus,
     type AttendanceStatus,
   } from "#lib/status.js";
 
@@ -74,13 +74,6 @@
       : 0,
   );
 
-  // Fees are paise integers; display them as rupees.
-  const money = (paise: number) =>
-    new Intl.NumberFormat("en-IN", {
-      style: "currency",
-      currency: "INR",
-      maximumFractionDigits: 2,
-    }).format(paise / 100);
   const monthLabel = (month: string) =>
     new Intl.DateTimeFormat("en-IN", {
       month: "long",
@@ -221,15 +214,6 @@
   });
 </script>
 
-<!-- Same Badge treatment as StatusBadge, used for submission/today status. -->
-{#snippet stateBadge(label: string, status: AppStatus | null)}
-  {#if status}
-    <Badge variant="outline" class={statusStyles[status]}>{label}</Badge>
-  {:else}
-    <Badge variant="secondary">{label}</Badge>
-  {/if}
-{/snippet}
-
 <!-- Shared attendance status row; hidden on Sundays for both roles. -->
 {#snippet attendanceStatusRow(label: string, content: Snippet)}
   {#if !sunday}
@@ -248,263 +232,257 @@
 {/snippet}
 
 {#snippet studentAttendanceStatus()}
-  {@render stateBadge(
-    studentData?.todayStatus
+  <StatusBadge
+    status={studentData?.todayStatus ?? null}
+    label={studentData?.todayStatus
       ? statusLabels[studentData.todayStatus]
-      : "Not marked yet",
-    studentData?.todayStatus ?? null,
-  )}
+      : "Not marked yet"}
+  />
   <span class="text-xs text-muted-foreground">
     {studentData?.todayStatus ? "Marked by teacher" : "Awaiting teacher"}
   </span>
 {/snippet}
 
 {#snippet teacherAttendanceStatus()}
-  {#if teacherData?.submission === "submitted"}
-    {@render stateBadge("Submitted", "APPROVED")}
-  {:else if teacherData?.submission === "partial"}
-    {@render stateBadge("In progress", "PENDING")}
-  {:else}
-    {@render stateBadge("Not submitted", null)}
-  {/if}
+  <StatusBadge
+    status={teacherData?.submission === "submitted"
+      ? "APPROVED"
+      : teacherData?.submission === "partial"
+        ? "PENDING"
+        : null}
+    label={teacherData?.submission === "submitted"
+      ? "Submitted"
+      : teacherData?.submission === "partial"
+        ? "In progress"
+        : "Not submitted"}
+  />
 {/snippet}
 
-<main
-  class="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-8"
->
+<Card.Root>
+  <Card.Header class="gap-1 px-4 sm:px-6">
+    <Card.Title>
+      {greeting}, {firstName}
+      <span aria-hidden="true">👋</span>
+    </Card.Title>
+    <Card.Description>{dateLabel}</Card.Description>
+  </Card.Header>
+</Card.Root>
+
+{#if loading}
+  <div
+    role="status"
+    class="flex flex-col items-center justify-center gap-3 px-4 py-10 text-muted-foreground"
+  >
+    <Spinner
+      class="size-6 text-primary"
+      role="presentation"
+      aria-hidden="true"
+    />
+    <p class="text-sm">Loading your overview…</p>
+  </div>
+{:else if errorMessage}
+  <div class="flex flex-col items-start gap-3">
+    <p role="alert" class="text-sm text-destructive">{errorMessage}</p>
+    <Button variant="outline" class="min-h-11" onclick={() => void load()}>
+      Try again
+    </Button>
+  </div>
+{:else if role === "STUDENT"}
   <Card.Root>
-    <Card.Header class="gap-1 px-4 sm:px-6">
-      <Card.Title>
-        {greeting}, {firstName}
-        <span aria-hidden="true">👋</span>
-      </Card.Title>
-      <Card.Description>{dateLabel}</Card.Description>
-    </Card.Header>
+    <Card.Content class="gap-4 px-4 sm:px-6">
+      {@render attendanceStatusRow(
+        "Today's attendance",
+        studentAttendanceStatus,
+      )}
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+        <StatTile
+          value={`${percent}%`}
+          label="Attendance percentage"
+          style="border-primary/20 bg-primary/5 text-primary"
+        />
+        <StatTile
+          value={studentData?.present ?? 0}
+          label="Days present"
+          style={statusStyles.PRESENT}
+        />
+        <StatTile
+          value={studentData?.absent ?? 0}
+          label="Days absent"
+          style={statusStyles.ABSENT}
+        />
+        <StatTile
+          value={studentData?.leave ?? 0}
+          label="Days on leave"
+          style={statusStyles.LEAVE}
+        />
+      </div>
+    </Card.Content>
   </Card.Root>
 
-  {#if loading}
+  <Card.Root>
+    <Card.Header class="gap-1 px-4 sm:px-6">
+      <Card.Title class="flex items-center gap-2">
+        <IconCash class="size-4 text-primary/70" aria-hidden="true" />
+        My fees
+      </Card.Title>
+      <Card.Description>
+        {monthLabel(currentMonth)} fee status and pending dues.
+      </Card.Description>
+    </Card.Header>
+    <Card.Content class="gap-3 px-4 sm:px-6">
+      <div
+        class="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/20 p-4"
+      >
+        <div class="flex min-w-0 flex-col gap-1">
+          <p class="text-lg font-semibold">{monthLabel(currentMonth)}</p>
+          <p class="text-sm text-muted-foreground">
+            Fee {money(currentFee?.amount ?? 0)} · Paid {money(
+              currentFee?.paidAmount ?? 0,
+            )}
+          </p>
+        </div>
+        <div class="text-right">
+          <StatusBadge
+            status={currentFee?.status ?? null}
+            label={currentFee ? undefined : "Not generated"}
+          />
+          <p class="mt-1 text-sm font-semibold tabular-nums">
+            Due {money(
+              currentFee ? currentFee.amount - currentFee.paidAmount : 0,
+            )}
+          </p>
+        </div>
+      </div>
+
+      {#if previousDues.length}
+        <div class="flex flex-col gap-2 rounded-lg border p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-sm font-medium">Previous months due</p>
+            <p class="text-sm font-semibold tabular-nums text-destructive">
+              {money(previousDueTotal)}
+            </p>
+          </div>
+          <ul class="divide-y">
+            {#each previousDues.slice(-3) as fee (fee.id)}
+              <li class="flex items-center justify-between gap-3 py-2 text-sm">
+                <span>{monthLabel(fee.month)}</span>
+                <span class="flex items-center gap-2 tabular-nums">
+                  {money(fee.amount - fee.paidAmount)}
+                  <StatusBadge status={fee.status} />
+                </span>
+              </li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
+
+      <Button variant="outline" class="min-h-11" href="/fees">
+        View Fee Details
+      </Button>
+    </Card.Content>
+  </Card.Root>
+{:else if role === "TEACHER"}
+  <Card.Root>
+    <Card.Content class="gap-4 px-4 sm:px-6">
+      {@render attendanceStatusRow(
+        "Today's attendance submission",
+        teacherAttendanceStatus,
+      )}
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+        <StatTile
+          value={teacherData?.total ?? 0}
+          label="Total"
+          style="border-border bg-muted/20 text-foreground"
+        />
+        <StatTile
+          value={teacherData?.present ?? 0}
+          label="Present"
+          style={statusStyles.PRESENT}
+        />
+        <StatTile
+          value={teacherData?.absent ?? 0}
+          label="Absent"
+          style={statusStyles.ABSENT}
+        />
+        <StatTile
+          value={teacherData?.leave ?? 0}
+          label="Leave"
+          style={statusStyles.LEAVE}
+        />
+      </div>
+    </Card.Content>
+  </Card.Root>
+{:else if role === "PRINCIPAL"}
+  <Card.Root>
+    <Card.Header class="gap-1 px-4 sm:px-6">
+      <Card.Title class="flex items-center gap-2">
+        <IconSchool class="size-4 text-primary/70" aria-hidden="true" />
+        School overview
+      </Card.Title>
+      <Card.Description>Students and staff in your school</Card.Description>
+    </Card.Header>
+    <Card.Content class="gap-4 px-4 sm:px-6">
+      <div class="grid grid-cols-2 gap-2 sm:gap-3">
+        <StatTile
+          value={principalData?.students ?? 0}
+          label="Students"
+          style="border-primary/20 bg-primary/5 text-primary"
+        />
+        <StatTile
+          value={principalData?.staff ?? 0}
+          label="Staff"
+          style="border-border bg-muted/20 text-foreground"
+        />
+      </div>
+    </Card.Content>
+  </Card.Root>
+{:else}
+  <Card.Root>
+    <Card.Header class="gap-1 px-4 sm:px-6">
+      <Card.Title class="flex items-center gap-2">
+        <IconBuildingCommunity
+          class="size-4 text-primary/70"
+          aria-hidden="true"
+        />
+        Platform overview
+      </Card.Title>
+      <Card.Description>Across all schools</Card.Description>
+    </Card.Header>
+    <Card.Content class="gap-4 px-4 sm:px-6">
+      <div class="grid grid-cols-2 gap-2 sm:gap-3">
+        <StatTile
+          value={adminData?.schools ?? 0}
+          label="Total schools"
+          style="border-primary/20 bg-primary/5 text-primary"
+        />
+        <StatTile
+          value={adminData?.users ?? 0}
+          label="Total users"
+          style="border-border bg-muted/20 text-foreground"
+        />
+      </div>
+    </Card.Content>
+  </Card.Root>
+{/if}
+
+{#if role === "ADMIN"}
+  {#await import("./Admin.svelte")}
     <div
+      class="flex justify-center py-4"
       role="status"
-      class="flex flex-col items-center justify-center gap-3 px-4 py-10 text-muted-foreground"
+      aria-label="Loading admin workspace"
     >
       <Spinner
         class="size-6 text-primary"
         role="presentation"
         aria-hidden="true"
       />
-      <p class="text-sm">Loading your overview…</p>
     </div>
-  {:else if errorMessage}
-    <div class="space-y-3">
-      <p role="alert">{errorMessage}</p>
-      <Button variant="outline" class="min-h-11" onclick={() => void load()}>
-        Try again
-      </Button>
-    </div>
-  {:else if role === "STUDENT"}
-    <Card.Root>
-      <Card.Content class="gap-4 px-4 sm:px-6">
-        {@render attendanceStatusRow(
-          "Today's attendance",
-          studentAttendanceStatus,
-        )}
-        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-          <StatTile
-            value={`${percent}%`}
-            label="Attendance percentage"
-            style="border-primary/20 bg-primary/5 text-primary"
-          />
-          <StatTile
-            value={studentData?.present ?? 0}
-            label="Days present"
-            style={statusStyles.PRESENT}
-          />
-          <StatTile
-            value={studentData?.absent ?? 0}
-            label="Days absent"
-            style={statusStyles.ABSENT}
-          />
-          <StatTile
-            value={studentData?.leave ?? 0}
-            label="Days on leave"
-            style={statusStyles.LEAVE}
-          />
-        </div>
-      </Card.Content>
-    </Card.Root>
-
-    <Card.Root>
-      <Card.Header class="gap-1 px-4 sm:px-6">
-        <Card.Title class="flex items-center gap-2">
-          <IconCash class="size-4 text-primary/70" aria-hidden="true" />
-          My fees
-        </Card.Title>
-        <Card.Description>
-          {monthLabel(currentMonth)} fee status and pending dues.
-        </Card.Description>
-      </Card.Header>
-      <Card.Content class="gap-3 px-4 sm:px-6">
-        <div
-          class="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/20 p-4"
-        >
-          <div class="min-w-0 space-y-1">
-            <p class="text-lg font-semibold">{monthLabel(currentMonth)}</p>
-            <p class="text-sm text-muted-foreground">
-              Fee {money(currentFee?.amount ?? 0)} · Paid {money(
-                currentFee?.paidAmount ?? 0,
-              )}
-            </p>
-          </div>
-          <div class="text-right">
-            {#if currentFee}
-              <Badge variant="outline" class={statusStyles[currentFee.status]}>
-                {statusLabels[currentFee.status]}
-              </Badge>
-            {:else}
-              <Badge variant="secondary">Not generated</Badge>
-            {/if}
-            <p class="mt-1 text-sm font-semibold tabular-nums">
-              Due {money(
-                currentFee ? currentFee.amount - currentFee.paidAmount : 0,
-              )}
-            </p>
-          </div>
-        </div>
-
-        {#if previousDues.length}
-          <div class="space-y-2 rounded-lg border p-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="text-sm font-medium">Previous months due</p>
-              <p class="text-sm font-semibold tabular-nums text-destructive">
-                {money(previousDueTotal)}
-              </p>
-            </div>
-            <ul class="divide-y">
-              {#each previousDues.slice(-3) as fee (fee.id)}
-                <li
-                  class="flex items-center justify-between gap-3 py-2 text-sm"
-                >
-                  <span>{monthLabel(fee.month)}</span>
-                  <span class="flex items-center gap-2 tabular-nums">
-                    {money(fee.amount - fee.paidAmount)}
-                    <Badge variant="outline" class={statusStyles[fee.status]}>
-                      {statusLabels[fee.status]}
-                    </Badge>
-                  </span>
-                </li>
-              {/each}
-            </ul>
-          </div>
-        {/if}
-
-        <Button variant="outline" class="min-h-11" href="/fees">
-          View Fee Details
-        </Button>
-      </Card.Content>
-    </Card.Root>
-  {:else if role === "TEACHER"}
-    <Card.Root>
-      <Card.Content class="gap-4 px-4 sm:px-6">
-        {@render attendanceStatusRow(
-          "Today's attendance submission",
-          teacherAttendanceStatus,
-        )}
-        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-          <StatTile
-            value={teacherData?.total ?? 0}
-            label="Total"
-            style="border-border bg-muted/20 text-foreground"
-          />
-          <StatTile
-            value={teacherData?.present ?? 0}
-            label="Present"
-            style={statusStyles.PRESENT}
-          />
-          <StatTile
-            value={teacherData?.absent ?? 0}
-            label="Absent"
-            style={statusStyles.ABSENT}
-          />
-          <StatTile
-            value={teacherData?.leave ?? 0}
-            label="Leave"
-            style={statusStyles.LEAVE}
-          />
-        </div>
-      </Card.Content>
-    </Card.Root>
-  {:else if role === "PRINCIPAL"}
-    <Card.Root>
-      <Card.Header class="gap-1 px-4 sm:px-6">
-        <Card.Title class="flex items-center gap-2">
-          <IconSchool class="size-4 text-primary/70" aria-hidden="true" />
-          School overview
-        </Card.Title>
-        <Card.Description>Students and staff in your school</Card.Description>
-      </Card.Header>
-      <Card.Content class="gap-4 px-4 sm:px-6">
-        <div class="grid grid-cols-2 gap-2 sm:gap-3">
-          <StatTile
-            value={principalData?.students ?? 0}
-            label="Students"
-            style="border-primary/20 bg-primary/5 text-primary"
-          />
-          <StatTile
-            value={principalData?.staff ?? 0}
-            label="Staff"
-            style="border-border bg-muted/20 text-foreground"
-          />
-        </div>
-      </Card.Content>
-    </Card.Root>
-  {:else}
-    <Card.Root>
-      <Card.Header class="gap-1 px-4 sm:px-6">
-        <Card.Title class="flex items-center gap-2">
-          <IconBuildingCommunity
-            class="size-4 text-primary/70"
-            aria-hidden="true"
-          />
-          Platform overview
-        </Card.Title>
-        <Card.Description>Across all schools</Card.Description>
-      </Card.Header>
-      <Card.Content class="gap-4 px-4 sm:px-6">
-        <div class="grid grid-cols-2 gap-2 sm:gap-3">
-          <StatTile
-            value={adminData?.schools ?? 0}
-            label="Total schools"
-            style="border-primary/20 bg-primary/5 text-primary"
-          />
-          <StatTile
-            value={adminData?.users ?? 0}
-            label="Total users"
-            style="border-border bg-muted/20 text-foreground"
-          />
-        </div>
-      </Card.Content>
-    </Card.Root>
-  {/if}
-
-  {#if role === "ADMIN"}
-    {#await import("./Admin.svelte")}
-      <div
-        class="flex justify-center py-4"
-        role="status"
-        aria-label="Loading admin workspace"
-      >
-        <Spinner
-          class="size-6 text-primary"
-          role="presentation"
-          aria-hidden="true"
-        />
-      </div>
-    {:then { default: Admin }}
-      <Admin />
-    {:catch}
-      <p role="alert" class="text-sm text-destructive">
-        Unable to load the admin workspace.
-      </p>
-    {/await}
-  {/if}
-</main>
+  {:then { default: Admin }}
+    <Admin />
+  {:catch}
+    <p role="alert" class="text-sm text-destructive">
+      Unable to load the admin workspace.
+    </p>
+  {/await}
+{/if}

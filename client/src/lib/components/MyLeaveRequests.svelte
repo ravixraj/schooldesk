@@ -345,8 +345,8 @@
         Loading your leave…
       </p>
     {:else if loadError}
-      <div class="space-y-3 p-4 sm:p-6">
-        <p role="alert">{loadError}</p>
+      <div class="flex flex-col items-start gap-3 p-4 sm:p-6">
+        <p role="alert" class="text-sm text-destructive">{loadError}</p>
         <Button
           variant="outline"
           class="min-h-11 cursor-pointer"
@@ -372,7 +372,7 @@
         {#each leaves as leave (leave.id)}
           {@const days = duration(leave.startDate, leave.endDate)}
           <li class="flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:p-6">
-            <div class="min-w-0 flex-1 space-y-1.5">
+            <div class="flex min-w-0 flex-1 flex-col gap-1.5">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="font-medium">
                   {formatDate(leave.startDate)}{leave.endDate !==

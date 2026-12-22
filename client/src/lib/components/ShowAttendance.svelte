@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { SvelteMap } from "svelte/reactivity";
   import type { InferResponseType } from "hono/client";
   import {
     DateFormatter,
@@ -13,6 +14,7 @@
   import * as Card from "#lib/components/ui/card/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Spinner } from "#lib/components/ui/spinner/index.js";
+  import StatTile from "#lib/components/StatTile.svelte";
   import { client } from "#lib/api.js";
   import { auth } from "#lib/stores/auth.svelte.js";
   import { schoolDate } from "#lib/validation.js";
@@ -55,7 +57,7 @@
     summary?.total ? Math.round((summary.present / summary.total) * 100) : 0,
   );
   const marks = $derived.by(() => {
-    const result = new Map<string, Status>();
+    const result = new SvelteMap<string, Status>();
     for (const record of monthData?.records ?? []) {
       result.set(record.date, record.status);
     }
@@ -122,168 +124,142 @@
   });
 </script>
 
-<div class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
-  <Card.Root>
-    <Card.Header class="gap-1 px-4 sm:px-6">
-      <Card.Title class="flex items-center gap-2">
-        <IconCalendarCheck class="size-4 text-primary/70" aria-hidden="true" />
-        My attendance
-      </Card.Title>
-    </Card.Header>
-    <Card.Content class="gap-4 px-4 sm:px-6">
-      <nav
-        aria-label="Attendance month"
-        class="flex items-center justify-between gap-2 border-y px-1 py-1"
+<Card.Root>
+  <Card.Header class="gap-1 px-4 sm:px-6">
+    <Card.Title class="flex items-center gap-2">
+      <IconCalendarCheck class="size-4 text-primary/70" aria-hidden="true" />
+      My attendance
+    </Card.Title>
+  </Card.Header>
+  <Card.Content class="gap-4 px-4 sm:px-6">
+    <nav
+      aria-label="Attendance month"
+      class="flex items-center justify-between gap-2 border-y px-1 py-1"
+    >
+      <Button
+        variant="ghost"
+        size="icon"
+        class="min-h-11"
+        aria-label="Previous month"
+        onclick={() => shiftMonth(-1)}
       >
-        <Button
-          variant="ghost"
-          size="icon"
-          class="min-h-11"
-          aria-label="Previous month"
-          onclick={() => shiftMonth(-1)}
-        >
-          <IconChevronLeft class="size-5" aria-hidden="true" />
-        </Button>
-        <span class="text-center text-sm font-medium">{monthLabel}</span>
-        <Button
-          variant="ghost"
-          size="icon"
-          class="min-h-11"
-          aria-label="Next month"
-          onclick={() => shiftMonth(1)}
-        >
-          <IconChevronRight class="size-5" aria-hidden="true" />
-        </Button>
-      </nav>
+        <IconChevronLeft class="size-5" aria-hidden="true" />
+      </Button>
+      <span class="text-center text-sm font-medium">{monthLabel}</span>
+      <Button
+        variant="ghost"
+        size="icon"
+        class="min-h-11"
+        aria-label="Next month"
+        onclick={() => shiftMonth(1)}
+      >
+        <IconChevronRight class="size-5" aria-hidden="true" />
+      </Button>
+    </nav>
 
-      {#if loading}
-        <div
-          role="status"
-          class="flex flex-col items-center justify-center gap-3 px-4 py-12 text-muted-foreground sm:py-16"
+    {#if loading}
+      <div
+        role="status"
+        class="flex flex-col items-center justify-center gap-3 px-4 py-12 text-muted-foreground sm:py-16"
+      >
+        <Spinner
+          class="size-6 text-primary"
+          role="presentation"
+          aria-hidden="true"
+        />
+        <p class="text-sm">Loading attendance…</p>
+      </div>
+    {:else if errorMessage}
+      <div class="flex flex-col items-start gap-3 p-4 sm:p-6">
+        <p role="alert" class="text-sm text-destructive">{errorMessage}</p>
+        <Button
+          variant="outline"
+          class="min-h-11"
+          onclick={() => void loadMonth()}
         >
-          <Spinner
-            class="size-6 text-primary"
-            role="presentation"
-            aria-hidden="true"
+          Try again
+        </Button>
+      </div>
+    {:else}
+      <section
+        aria-label="Monthly attendance summary"
+        class="rounded-lg border bg-muted/20 p-4"
+      >
+        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span class="text-3xl leading-tight font-semibold tabular-nums">
+            {monthPercent}%
+          </span>
+          <span class="text-sm text-muted-foreground">
+            {summary?.present ?? 0} of {summary?.total ?? 0} working days
+          </span>
+        </div>
+        <div class="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
+          <StatTile
+            value={summary?.present ?? 0}
+            label="Present"
+            style={statusStyles.PRESENT}
           />
-          <p class="text-sm">Loading attendance…</p>
+          <StatTile
+            value={summary?.absent ?? 0}
+            label="Absent"
+            style={statusStyles.ABSENT}
+          />
+          <StatTile
+            value={summary?.leave ?? 0}
+            label="Leave"
+            style={statusStyles.LEAVE}
+          />
         </div>
-      {:else if errorMessage}
-        <div class="space-y-3 p-4 sm:p-6">
-          <p role="alert">{errorMessage}</p>
-          <Button
-            variant="outline"
-            class="min-h-11"
-            onclick={() => void loadMonth()}
-          >
-            Try again
-          </Button>
-        </div>
-      {:else}
-        <section
-          aria-label="Monthly attendance summary"
-          class="rounded-lg border bg-muted/20 p-4"
-        >
-          <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span class="text-3xl leading-tight font-semibold tabular-nums">
-              {monthPercent}%
-            </span>
-            <span class="text-sm text-muted-foreground">
-              {summary?.present ?? 0} of {summary?.total ?? 0} working days
-            </span>
-          </div>
-          <div class="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
-            <div
-              class={[
-                "rounded-lg border py-3 text-center sm:py-4",
-                statusStyles.PRESENT,
-              ]}
-            >
-              <div
-                class="text-2xl leading-tight font-semibold tabular-nums sm:text-3xl"
-              >
-                {summary?.present ?? 0}
-              </div>
-              <div class="mt-0.5 text-xs font-medium sm:text-sm">Present</div>
-            </div>
-            <div
-              class={[
-                "rounded-lg border py-3 text-center sm:py-4",
-                statusStyles.ABSENT,
-              ]}
-            >
-              <div
-                class="text-2xl leading-tight font-semibold tabular-nums sm:text-3xl"
-              >
-                {summary?.absent ?? 0}
-              </div>
-              <div class="mt-0.5 text-xs font-medium sm:text-sm">Absent</div>
-            </div>
-            <div
-              class={[
-                "rounded-lg border py-3 text-center sm:py-4",
-                statusStyles.LEAVE,
-              ]}
-            >
-              <div
-                class="text-2xl leading-tight font-semibold tabular-nums sm:text-3xl"
-              >
-                {summary?.leave ?? 0}
-              </div>
-              <div class="mt-0.5 text-xs font-medium sm:text-sm">Leave</div>
-            </div>
-          </div>
-        </section>
+      </section>
 
-        <section
-          aria-label="Attendance calendar"
-          class="rounded-lg border p-3 sm:p-4"
+      <section
+        aria-label="Attendance calendar"
+        class="rounded-lg border p-3 sm:p-4"
+      >
+        <div
+          class="grid grid-cols-7 gap-1 text-center text-xs font-medium text-muted-foreground"
         >
-          <div
-            class="grid grid-cols-7 gap-1 text-center text-xs font-medium text-muted-foreground"
-          >
-            {#each weekdays as weekday (weekday)}
-              <div>{weekday}</div>
-            {/each}
-          </div>
-          <div class="mt-2 grid grid-cols-7 gap-1 text-center">
-            {#each days as cell, index (index)}
-              {#if cell}
-                {@const status = marks.get(cell.date)}
-                <div
+          {#each weekdays as weekday (weekday)}
+            <div>{weekday}</div>
+          {/each}
+        </div>
+        <div class="mt-2 grid grid-cols-7 gap-1 text-center">
+          {#each days as cell, index (index)}
+            {#if cell}
+              {@const status = marks.get(cell.date)}
+              <div
+                class={[
+                  "flex min-h-12 flex-col items-center justify-center rounded-md border border-transparent py-1",
+                  status ? statusCellStyles[status as AttendanceStatus] : "",
+                  cell.date === today ? "border-primary" : "",
+                ]}
+              >
+                <span
                   class={[
-                    "flex min-h-12 flex-col items-center justify-center rounded-md border border-transparent py-1",
-                    status ? statusCellStyles[status as AttendanceStatus] : "",
-                    cell.date === today ? "border-primary" : "",
+                    "text-xs tabular-nums",
+                    cell.isSunday ? "text-destructive" : "",
                   ]}
                 >
+                  {cell.day}
+                </span>
+                {#if status}
                   <span
                     class={[
-                      "text-xs tabular-nums",
-                      cell.isSunday ? "text-red-600 dark:text-red-400" : "",
+                      "text-xs font-semibold",
+                      statusTextStyles[status as AttendanceStatus],
                     ]}
+                    aria-label={status}
                   >
-                    {cell.day}
+                    {statusLetter[status]}
                   </span>
-                  {#if status}
-                    <span
-                      class={[
-                        "text-xs font-semibold",
-                        statusTextStyles[status as AttendanceStatus],
-                      ]}
-                      aria-label={status}
-                    >
-                      {statusLetter[status]}
-                    </span>
-                  {/if}
-                </div>
-              {:else}
-                <div></div>
-              {/if}
-            {/each}
-          </div>
-        </section>
-      {/if}
-    </Card.Content>
-  </Card.Root>
-</div>
+                {/if}
+              </div>
+            {:else}
+              <div></div>
+            {/if}
+          {/each}
+        </div>
+      </section>
+    {/if}
+  </Card.Content>
+</Card.Root>
