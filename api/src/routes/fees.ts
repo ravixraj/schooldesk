@@ -78,7 +78,13 @@ export default new Hono<AuthEnv>()
       })
       .from(studentFee)
       .innerJoin(team, eq(studentFee.teamid, team.id))
-      .leftJoin(receivingStaff, eq(receivingStaff.id, studentFee.receivedBy))
+      .leftJoin(
+        receivingStaff,
+        and(
+          eq(receivingStaff.id, studentFee.receivedBy),
+          eq(receivingStaff.orgid, studentFee.orgid),
+        ),
+      )
       .where(
         and(
           eq(studentFee.orgid, orgid),
@@ -145,7 +151,10 @@ export default new Hono<AuthEnv>()
           )
           .leftJoin(
             receivingStaff,
-            eq(receivingStaff.id, studentFee.receivedBy),
+            and(
+              eq(receivingStaff.id, studentFee.receivedBy),
+              eq(receivingStaff.orgid, studentFee.orgid),
+            ),
           )
           .where(where)
           .orderBy(asc(user.name), asc(studentFee.month), asc(studentFee.id))

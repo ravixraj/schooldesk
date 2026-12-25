@@ -108,8 +108,8 @@ export default new Hono<AuthEnv>()
         .onConflictDoUpdate({
           target: [attendance.userid, attendance.date],
           set: {
-            status: sql`excluded.status`,
-            markedBy: sql`excluded.marked_by`,
+            status: sql`excluded.${sql.identifier(attendance.status.name)}`,
+            markedBy: sql`excluded.${sql.identifier(attendance.markedBy.name)}`,
           },
           // Status/marker may change; teamid may not.
           where: eq(attendance.teamid, teamid),

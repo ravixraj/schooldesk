@@ -9,7 +9,7 @@ import {
 } from "#const";
 import { defineRelations, sql } from "drizzle-orm";
 import {
-  pgTable,
+  snakeCase,
   pgEnum,
   text,
   uuid,
@@ -29,33 +29,33 @@ export const genderEnum = pgEnum("gender", GENDER);
 export const bgEnum = pgEnum("bg", BG);
 
 const timestamps = {
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at")
+  createdAt: timestamp().defaultNow().notNull(),
+  updatedAt: timestamp()
     .defaultNow()
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
 };
 
-export const user = pgTable(
+export const user = snakeCase.table(
   "user",
   {
-    id: uuid("id")
+    id: uuid()
       .default(sql`uuidv7()`)
       .primaryKey(),
-    orgid: uuid("orgid").references(() => org.id, {
+    orgid: uuid().references(() => org.id, {
       onDelete: "cascade",
     }),
-    email: text("email").notNull().unique(),
-    emailVerified: boolean("email_verified").default(false).notNull(),
-    password: text("password").notNull(),
-    name: text("name").notNull(),
-    role: userRoleEnum("role").notNull(),
-    avatar: text("avatar"),
-    gender: genderEnum("gender").notNull(),
-    dob: date("dob"),
-    bg: bgEnum("bg").notNull(),
-    address: text("address"),
-    refreshToken: text("refresh_token"),
+    email: text().notNull().unique(),
+    emailVerified: boolean().default(false).notNull(),
+    password: text().notNull(),
+    name: text().notNull(),
+    role: userRoleEnum().notNull(),
+    avatar: text(),
+    gender: genderEnum().notNull(),
+    dob: date(),
+    bg: bgEnum().notNull(),
+    address: text(),
+    refreshToken: text(),
     ...timestamps,
   },
   (t) => [
@@ -70,26 +70,26 @@ export const user = pgTable(
   ],
 );
 
-export const org = pgTable("org", {
-  id: uuid("id")
+export const org = snakeCase.table("org", {
+  id: uuid()
     .default(sql`uuidv7()`)
     .primaryKey(),
-  name: text("name").notNull(),
-  metadata: text("metadata").notNull(),
+  name: text().notNull(),
+  metadata: text().notNull(),
   ...timestamps,
 });
 
-export const team = pgTable(
+export const team = snakeCase.table(
   "team",
   {
-    id: uuid("id")
+    id: uuid()
       .default(sql`uuidv7()`)
       .primaryKey(),
-    orgid: uuid("orgid")
+    orgid: uuid()
       .notNull()
       .references(() => org.id, { onDelete: "cascade" }),
-    leaderid: uuid("leaderid").notNull(),
-    name: text("name").notNull(),
+    leaderid: uuid().notNull(),
+    name: text().notNull(),
     ...timestamps,
   },
   (t) => [
@@ -104,12 +104,12 @@ export const team = pgTable(
   ],
 );
 
-export const teamMember = pgTable(
+export const teamMember = snakeCase.table(
   "team_member",
   {
-    orgid: uuid("orgid").notNull(),
-    teamid: uuid("teamid").notNull(),
-    userid: uuid("userid").notNull().unique(),
+    orgid: uuid().notNull(),
+    teamid: uuid().notNull(),
+    userid: uuid().notNull().unique(),
     createdAt: timestamps.createdAt,
   },
   (t) => [
@@ -133,17 +133,17 @@ export const attendanceStatusEnum = pgEnum(
   "attendance_status",
   ATTENDANCE_STATUSES,
 );
-export const attendance = pgTable(
+export const attendance = snakeCase.table(
   "attendance",
   {
-    orgid: uuid("orgid").notNull(),
+    orgid: uuid().notNull(),
     // Kept on the row so a later team change cannot rewrite history.
-    teamid: uuid("teamid").notNull(),
-    userid: uuid("userid").notNull(),
-    date: date("date").notNull(),
-    status: attendanceStatusEnum("status").notNull(),
+    teamid: uuid().notNull(),
+    userid: uuid().notNull(),
+    date: date().notNull(),
+    status: attendanceStatusEnum().notNull(),
     // Always set; see attendance_org_marker_fk below.
-    markedBy: uuid("marked_by").notNull(),
+    markedBy: uuid().notNull(),
   },
   (t) => [
     primaryKey({ columns: [t.userid, t.date] }),
@@ -171,22 +171,22 @@ export const attendance = pgTable(
 );
 
 export const leaveStatusEnum = pgEnum("leave_status", LEAVE_STATUSES);
-export const leave = pgTable(
+export const leave = snakeCase.table(
   "leave",
   {
-    id: uuid("id")
+    id: uuid()
       .default(sql`uuidv7()`)
       .primaryKey(),
-    userid: uuid("userid").notNull(),
-    orgid: uuid("orgid")
+    userid: uuid().notNull(),
+    orgid: uuid()
       .notNull()
       .references(() => org.id, { onDelete: "cascade" }),
-    startDate: date("start_date").notNull(),
-    endDate: date("end_date").notNull(),
-    reason: text("reason").notNull(),
-    status: leaveStatusEnum("status").notNull().default("PENDING"),
-    createdAt: date("created_at").notNull(),
-    reviewedAt: date("reviewed_at"),
+    startDate: date().notNull(),
+    endDate: date().notNull(),
+    reason: text().notNull(),
+    status: leaveStatusEnum().notNull().default("PENDING"),
+    createdAt: date().notNull(),
+    reviewedAt: date(),
   },
   (t) => [
     index("leave_userid_created_idx").on(t.userid, t.createdAt),
@@ -210,13 +210,13 @@ export const leave = pgTable(
 export const feeStatusEnum = pgEnum("fee_status", FEE_STATUSES);
 export const paymentMethodEnum = pgEnum("payment_method", PAYMENT_METHODS);
 
-export const teamFee = pgTable(
+export const teamFee = snakeCase.table(
   "team_fee",
   {
-    orgid: uuid("orgid").notNull(),
-    teamid: uuid("teamid").notNull(),
-    academicYear: date("academic_year").notNull(),
-    monthlyAmount: integer("monthly_amount").notNull(),
+    orgid: uuid().notNull(),
+    teamid: uuid().notNull(),
+    academicYear: date().notNull(),
+    monthlyAmount: integer().notNull(),
     ...timestamps,
   },
   (t) => [
@@ -234,24 +234,24 @@ export const teamFee = pgTable(
   ],
 );
 
-export const studentFee = pgTable(
+export const studentFee = snakeCase.table(
   "student_fee",
   {
-    id: uuid("id")
+    id: uuid()
       .default(sql`uuidv7()`)
       .primaryKey(),
-    orgid: uuid("orgid").notNull(),
-    userid: uuid("userid").notNull(),
-    teamid: uuid("teamid").notNull(),
-    academicYear: date("academic_year").notNull(),
-    month: date("month").notNull(),
-    amount: integer("amount").notNull(),
-    paidAmount: integer("paid_amount").notNull().default(0),
-    status: feeStatusEnum("status").notNull().default("UNPAID"),
+    orgid: uuid().notNull(),
+    userid: uuid().notNull(),
+    teamid: uuid().notNull(),
+    academicYear: date().notNull(),
+    month: date().notNull(),
+    amount: integer().notNull(),
+    paidAmount: integer().notNull().default(0),
+    status: feeStatusEnum().notNull().default("UNPAID"),
     // Set together with paidAmount when the principal accepts cash at school.
-    paymentMethod: paymentMethodEnum("payment_method"),
-    paymentAt: timestamp("payment_at"),
-    receivedBy: uuid("received_by"),
+    paymentMethod: paymentMethodEnum(),
+    paymentAt: timestamp(),
+    receivedBy: uuid(),
     ...timestamps,
   },
   (t) => [

@@ -236,10 +236,7 @@ export default new Hono<AuthEnv>()
       });
     }
 
-    const teamMember =
-      userRecord.teamMember && "team" in userRecord.teamMember
-        ? userRecord.teamMember
-        : null;
+    const teamMember = userRecord.teamMember ?? null;
 
     return c.json(
       ok({
