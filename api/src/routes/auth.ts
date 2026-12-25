@@ -1,6 +1,6 @@
 import { USER_ROLE, ok, HTTPStatus, schoolDate, type UserRole } from "#const";
 import { loginSchema } from "#validation";
-import { user, team } from "#db/schema";
+import { user } from "#db/schema";
 import {
   avatarUrl,
   passwordMatch,

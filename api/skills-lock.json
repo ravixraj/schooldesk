@@ -1,23 +1,28 @@
 {
-  "version": 1,
   "skills": {
+    "drizzle": {
+      "computedHash": "c91331769b0cf9a9f5592d9ea5cf0998fdfcd81c4ed1fb0d8784ada819a797e9",
+      "source": "./node_modules/drizzle-kit/skills",
+      "sourceType": "local"
+    },
     "hono": {
-      "source": "honojs/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/hono/SKILL.md",
-      "computedHash": "f469bac28a53d010bb47bd61109d0cfebe9a4f3fd407310746114549886b5870"
+      "source": "honojs/skills",
+      "sourceType": "github"
     },
     "hono-jsx": {
-      "source": "honojs/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/hono-jsx/SKILL.md",
-      "computedHash": "6b021dcdf7aab408d483ed6f8f679390c43085f830448578eb41bf43adc3cda4"
+      "source": "honojs/skills",
+      "sourceType": "github"
     },
     "hono-void": {
-      "source": "honojs/skills",
-      "sourceType": "github",
+      "computedHash": "c3204abed1d0a65d245080431f683650171e685f2b81ab86522547d1691aa4ea",
       "skillPath": "skills/hono-void/SKILL.md",
-      "computedHash": "6bf0af0419a674d8713ab2426c33b66fc296ef34dd5b5bc2b5ce6948d5044f1a"
+      "source": "honojs/skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
